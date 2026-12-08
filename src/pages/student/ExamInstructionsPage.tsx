@@ -49,6 +49,21 @@ export const ExamInstructionsPage: React.FC = () => {
           .eq('exam_id', examId);
 
         setQuestionCount(count || 0);
+
+        // Block access if this is a finished Daily Quest whose reattempts are over
+        const isDailyBite = Boolean((data as Exam).is_daily_bite || (data as Exam).exam_type === 'daily_bite');
+        if (isDailyBite && user) {
+          const { data: completion } = await supabase
+            .from('daily_quest_completions')
+            .select('attempts_used')
+            .eq('exam_id', examId)
+            .eq('student_id', user.id)
+            .maybeSingle();
+
+          if (completion && completion.attempts_used >= ((data as Exam).max_attempts || 1)) {
+            setErrorMsg('You have already completed all allowed attempts for this Daily Quest.');
+          }
+        }
       } catch (err: any) {
         console.error('Error fetching exam instructions:', err);
         setErrorMsg('Failed to load examination details.');
@@ -98,6 +113,23 @@ export const ExamInstructionsPage: React.FC = () => {
         // Resume existing in_progress attempt
         navigate(`/exam/${examId}/session/${existingAttempts[0].id}`);
         return;
+      }
+
+      // Check daily quest completion lock (in case prior attempts were purged to save storage)
+      const isDailyBite = Boolean(exam.is_daily_bite || exam.exam_type === 'daily_bite');
+      if (isDailyBite) {
+        const { data: completion } = await supabase
+          .from('daily_quest_completions')
+          .select('attempts_used')
+          .eq('exam_id', examId)
+          .eq('student_id', user.id)
+          .maybeSingle();
+
+        if (completion && completion.attempts_used >= (exam.max_attempts || 1)) {
+          setErrorMsg(`You have already completed all allowed attempts (${exam.max_attempts}) for this Daily Quest.`);
+          setStarting(false);
+          return;
+        }
       }
 
       // Check max attempts limit

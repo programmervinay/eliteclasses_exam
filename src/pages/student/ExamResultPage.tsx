@@ -18,11 +18,12 @@ import {
 import { supabase, APP_CONFIG } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { calculateEarnedXp } from '../../utils/xp';
 import type { ExamResult } from '../../types/database';
 
 export const ExamResultPage: React.FC = () => {
   const { examId, attemptId } = useParams<{ examId: string; attemptId: string }>();
-  const { profile } = useAuth();
+  const { profile, refreshProfile } = useAuth();
   const [result, setResult] = useState<ExamResult | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -38,6 +39,7 @@ export const ExamResultPage: React.FC = () => {
 
         if (error) throw error;
         setResult(data as ExamResult);
+        refreshProfile().catch(() => {});
 
         // Fire confetti celebration if passed!
         if (data.result_status === 'pass') {
@@ -93,7 +95,8 @@ export const ExamResultPage: React.FC = () => {
     year: 'numeric',
   });
 
-  const earnedXp = 50 + Math.round((Number(marksObtained) || 0) * 10) + (Number(percentage) >= 90 ? 50 : Number(percentage) >= 75 ? 25 : Number(percentage) >= 50 ? 15 : 0);
+  const earnedXp = calculateEarnedXp(marksObtained, percentage, result.result_status);
+  const isNegativeXp = earnedXp < 0;
 
   const whatsappMessage = 
     `*Elite_Classes — Examination Result*\n\n` +
@@ -160,20 +163,53 @@ export const ExamResultPage: React.FC = () => {
           </div>
         </div>
 
-        {/* XP Points Award Card */}
-        <div className="my-6 p-4 rounded-3xl bg-gradient-to-r from-amber-500/15 via-yellow-500/10 to-amber-500/15 border border-amber-300 dark:border-amber-800/80 max-w-md mx-auto flex items-center justify-between shadow-sm">
+        {/* XP Points Award / Penalty Card */}
+        <div
+          className={`my-6 p-4 rounded-3xl border max-w-md mx-auto flex items-center justify-between shadow-sm ${
+            isNegativeXp
+              ? 'bg-gradient-to-r from-red-500/15 via-rose-500/10 to-red-500/15 border-red-300 dark:border-red-800/80'
+              : 'bg-gradient-to-r from-amber-500/15 via-yellow-500/10 to-amber-500/15 border-amber-300 dark:border-amber-800/80'
+          }`}
+        >
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/30">
-              <Zap className="h-5 w-5 fill-slate-950" />
+            <div
+              className={`p-2.5 rounded-2xl font-black shadow-md ${
+                isNegativeXp
+                  ? 'bg-red-600 text-white shadow-red-600/30'
+                  : 'bg-amber-500 text-slate-950 shadow-amber-500/30'
+              }`}
+            >
+              <Zap className={`h-5 w-5 ${isNegativeXp ? 'fill-white' : 'fill-slate-950'}`} />
             </div>
             <div className="text-left">
-              <span className="text-[10px] uppercase font-bold text-amber-700 dark:text-amber-400 block tracking-wider">Quiz XP Awarded</span>
-              <span className="text-base font-black text-slate-900 dark:text-white">+{earnedXp} XP Points!</span>
+              <span
+                className={`text-[10px] uppercase font-bold block tracking-wider ${
+                  isNegativeXp ? 'text-red-700 dark:text-red-400' : 'text-amber-700 dark:text-amber-400'
+                }`}
+              >
+                {isNegativeXp ? 'XP Penalty (Test Failed)' : 'Quiz XP Awarded'}
+              </span>
+              <span
+                className={`text-base font-black ${
+                  isNegativeXp ? 'text-red-700 dark:text-red-300' : 'text-slate-900 dark:text-white'
+                }`}
+              >
+                {isNegativeXp ? `${earnedXp} XP Points` : `+${earnedXp} XP Points!`}
+              </span>
+              {isNegativeXp && (
+                <span className="block text-[10px] text-red-600/90 dark:text-red-400/90">
+                  Failed tests deduct XP. Score passing marks to earn +XP!
+                </span>
+              )}
             </div>
           </div>
           <Link
             to="/leaderboard"
-            className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 shadow-sm hover:bg-amber-50 dark:hover:bg-slate-800 transition-all"
+            className={`inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-all shrink-0 ${
+              isNegativeXp
+                ? 'text-red-700 dark:text-red-400 border-red-200 dark:border-red-800'
+                : 'text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800'
+            }`}
           >
             <Trophy className="h-3.5 w-3.5" />
             <span>Leaderboard</span>

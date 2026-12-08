@@ -13,6 +13,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { cleanupFinishedDailyQuestsForStudent } from '../../utils/xp';
 import type { ExamResult } from '../../types/database';
 
 export const StudentAnalyticsPage: React.FC = () => {
@@ -24,6 +25,7 @@ export const StudentAnalyticsPage: React.FC = () => {
     const fetchAnalytics = async () => {
       if (!user) return;
       try {
+        await cleanupFinishedDailyQuestsForStudent();
         const { data, error } = await supabase
           .from('results')
           .select('*, exam:exams(*, subject:subjects(*))')

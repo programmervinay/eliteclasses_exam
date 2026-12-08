@@ -24,7 +24,7 @@ import type { Exam, Question, Attempt, SuspiciousEventType } from '../../types/d
 
 export const ExamSessionPage: React.FC = () => {
   const { examId, attemptId } = useParams<{ examId: string; attemptId: string }>();
-  const { user, profile } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
   const navigate = useNavigate();
 
   const [exam, setExam] = useState<Exam | null>(null);
@@ -337,11 +337,14 @@ export const ExamSessionPage: React.FC = () => {
       }
 
       // Call secure Supabase RPC function
-      const { data, error } = await supabase.rpc('submit_exam_attempt', {
+      const { error } = await supabase.rpc('submit_exam_attempt', {
         p_attempt_id: attemptId,
       });
 
       if (error) throw error;
+
+      // Sync latest XP points immediately in auth context
+      await refreshProfile().catch(() => {});
 
       // Redirect to score / result page
       navigate(`/exam/${examId}/result/${attemptId}`, { replace: true });

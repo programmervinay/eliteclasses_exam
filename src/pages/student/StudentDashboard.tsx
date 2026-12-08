@@ -29,13 +29,15 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { requestWebPushPermission } from '../../services/notificationService';
 import { EditProfileModal } from '../../components/student/EditProfileModal';
 import { getStudentLevel } from './LeaderboardPage';
+import { cleanupFinishedDailyQuestsForStudent } from '../../utils/xp';
 import type { Exam, Attempt, ExamResult, Subject } from '../../types/database';
 
 export const StudentDashboard: React.FC = () => {
-  const { profile, user } = useAuth();
+  const { profile, user, refreshProfile } = useAuth();
   const [exams, setExams] = useState<Exam[]>([]);
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [results, setResults] = useState<ExamResult[]>([]);
+  const [dailyQuestCompletions, setDailyQuestCompletions] = useState<Record<string, number>>({});
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
   const [loading, setLoading] = useState(true);
@@ -49,6 +51,12 @@ export const StudentDashboard: React.FC = () => {
     const loadDashboardData = async () => {
       setLoading(true);
       try {
+        // 0. Clean up finished Daily Quest data from server storage before loading lists
+        if (user) {
+          await cleanupFinishedDailyQuestsForStudent();
+          refreshProfile().catch(() => {});
+        }
+
         // 1. Fetch exams for student's class
         const { data: examsData } = await supabase
           .from('exams')
@@ -59,24 +67,34 @@ export const StudentDashboard: React.FC = () => {
 
         if (examsData) setExams(examsData as Exam[]);
 
-        // 2. Fetch student's attempts
+        // 2. Fetch student's attempts, results & daily quest completion records
         if (user) {
-          const { data: attemptsData } = await supabase
-            .from('attempts')
-            .select('*, exam:exams(*)')
-            .eq('student_id', user.id)
-            .order('created_at', { ascending: false });
+          const [{ data: attemptsData }, { data: resultsData }, { data: completionData }] =
+            await Promise.all([
+              supabase
+                .from('attempts')
+                .select('*, exam:exams(*)')
+                .eq('student_id', user.id)
+                .order('created_at', { ascending: false }),
+              supabase
+                .from('results')
+                .select('*, exam:exams(*)')
+                .eq('student_id', user.id)
+                .order('created_at', { ascending: false }),
+              supabase
+                .from('daily_quest_completions')
+                .select('exam_id, attempts_used')
+                .eq('student_id', user.id),
+            ]);
 
           if (attemptsData) setAttempts(attemptsData as Attempt[]);
-
-          // 3. Fetch results
-          const { data: resultsData } = await supabase
-            .from('results')
-            .select('*, exam:exams(*)')
-            .eq('student_id', user.id)
-            .order('created_at', { ascending: false });
-
           if (resultsData) setResults(resultsData as ExamResult[]);
+
+          const completionMap: Record<string, number> = {};
+          (completionData || []).forEach((row: any) => {
+            completionMap[row.exam_id] = row.attempts_used || 1;
+          });
+          setDailyQuestCompletions(completionMap);
         }
 
         // 4. Fetch subjects for this class
@@ -116,9 +134,26 @@ export const StudentDashboard: React.FC = () => {
     ? Math.max(...completedAttempts.map((a) => a.percentage || 0))
     : 0;
 
-  // Filter exams by selected subject
+  // Helper: check if a Daily Quest / Daily Bite has exhausted all allowed reattempts for this student
+  const isDailyQuestExhausted = (exam?: Partial<Exam> | null, examId?: string) => {
+    if (!exam) return false;
+    const isDailyBite = Boolean(exam.is_daily_bite || exam.exam_type === 'daily_bite');
+    if (!isDailyBite) return false;
+    const id = exam.id || examId || '';
+    const used = Math.max(
+      submittedCountPerExam[id] || 0,
+      dailyQuestCompletions[id] || 0
+    );
+    const allowed = exam.max_attempts || 1;
+    return used >= allowed;
+  };
+
+  // Filter exams by selected subject & remove Daily Quests whose reattempts are over
   const filteredExams = exams.filter((exam) => {
     if (selectedSubject !== 'all' && exam.subject_id !== selectedSubject) {
+      return false;
+    }
+    if (isDailyQuestExhausted(exam)) {
       return false;
     }
     return true;
@@ -138,6 +173,9 @@ export const StudentDashboard: React.FC = () => {
 
   const userCompletedResults = results.filter((res) => {
     if (selectedSubject !== 'all' && res.exam?.subject_id !== selectedSubject) {
+      return false;
+    }
+    if (isDailyQuestExhausted(res.exam, res.exam_id)) {
       return false;
     }
     return true;
@@ -343,7 +381,13 @@ export const StudentDashboard: React.FC = () => {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+              <span
+                className={`text-xl sm:text-2xl font-black ${
+                  (profile?.xp_points || 0) < 0
+                    ? 'text-red-600 dark:text-red-400'
+                    : 'text-slate-900 dark:text-white'
+                }`}
+              >
                 {profile?.xp_points || 0} XP
               </span>
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-400 font-bold border border-amber-500/30">
@@ -351,7 +395,7 @@ export const StudentDashboard: React.FC = () => {
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Earn +50 XP per quiz + 10 XP per mark scored! Compete on the leaderboard across all classes.
+              Pass tests to earn +50 XP &amp; +10 XP/mark! Caution: Failing a test deducts -50 XP points.
             </p>
           </div>
         </div>

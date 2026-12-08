@@ -18,7 +18,8 @@ import {
   User,
   GraduationCap,
   Loader2,
-  Sparkles
+  Sparkles,
+  Trash2
 } from 'lucide-react';
 import { supabase, APP_CONFIG } from '../../lib/supabase';
 import { AdminSidebar } from '../../components/admin/AdminSidebar';
@@ -41,52 +42,84 @@ export const AdminResultsPage: React.FC = () => {
   const [selectedClass, setSelectedClass] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [cleaningStorage, setCleaningStorage] = useState(false);
 
-  useEffect(() => {
-    const fetchResultsAndExams = async () => {
-      setLoading(true);
-      try {
-        // Fetch all exams for filter
-        const { data: exData } = await supabase.from('exams').select('*').order('title');
-        if (exData) setExams(exData as Exam[]);
+  const loadResultsAndExams = async () => {
+    setLoading(true);
+    try {
+      // Fetch all exams for filter
+      const { data: exData } = await supabase.from('exams').select('*').order('title');
+      if (exData) setExams(exData as Exam[]);
 
-        // Fetch all results with joined student and exam
-        const { data: resData, error: resErr } = await supabase
+      // Fetch all results with joined student and exam
+      const { data: resData, error: resErr } = await supabase
+        .from('results')
+        .select('*, student:profiles(*), exam:exams(*, subject:subjects(*))')
+        .order('created_at', { ascending: false });
+
+      if (!resErr && resData && resData.length > 0) {
+        setResults(resData as ExamResult[]);
+      } else {
+        // Robust fallback: fetch raw results and manually link profiles & exams
+        const { data: rawResults } = await supabase
           .from('results')
-          .select('*, student:profiles(*), exam:exams(*, subject:subjects(*))')
+          .select('*')
           .order('created_at', { ascending: false });
 
-        if (!resErr && resData && resData.length > 0) {
-          setResults(resData as ExamResult[]);
-        } else {
-          // Robust fallback: fetch raw results and manually link profiles & exams
-          const { data: rawResults } = await supabase
-            .from('results')
-            .select('*')
-            .order('created_at', { ascending: false });
+        const { data: profiles } = await supabase.from('profiles').select('*');
+        const { data: allExams } = await supabase.from('exams').select('*, subject:subjects(*)');
 
-          const { data: profiles } = await supabase.from('profiles').select('*');
-          const { data: allExams } = await supabase.from('exams').select('*, subject:subjects(*)');
+        const profileMap = new Map((profiles || []).map((p: any) => [p.id, p]));
+        const examMap = new Map((allExams || []).map((e: any) => [e.id, e]));
 
-          const profileMap = new Map((profiles || []).map((p: any) => [p.id, p]));
-          const examMap = new Map((allExams || []).map((e: any) => [e.id, e]));
-
-          const enriched = (rawResults || []).map((r: any) => ({
-            ...r,
-            student: profileMap.get(r.student_id),
-            exam: examMap.get(r.exam_id),
-          }));
-          setResults(enriched as ExamResult[]);
-        }
-      } catch (err) {
-        console.error('Error fetching results:', err);
-      } finally {
-        setLoading(false);
+        const enriched = (rawResults || []).map((r: any) => ({
+          ...r,
+          student: profileMap.get(r.student_id),
+          exam: examMap.get(r.exam_id),
+        }));
+        setResults(enriched as ExamResult[]);
       }
-    };
+    } catch (err) {
+      console.error('Error fetching results:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    fetchResultsAndExams();
+  useEffect(() => {
+    loadResultsAndExams();
   }, []);
+
+  const handleCleanupDailyQuestStorage = async () => {
+    if (
+      !window.confirm(
+        'Clean finished Daily Quest data from server storage? This permanently deletes attempts, answers, and results for students whose Daily Bite reattempts are over (while keeping their earned/deducted XP).'
+      )
+    ) {
+      return;
+    }
+
+    setCleaningStorage(true);
+    try {
+      const { data, error } = await supabase.rpc('admin_cleanup_finished_daily_quests', {
+        p_grace_minutes: 0,
+      });
+      if (error) throw error;
+
+      const stats = data as any;
+      alert(
+        `Storage cleanup complete!\n• Daily Quests cleaned: ${stats?.cleaned_pairs || 0}\n• Attempts deleted: ${stats?.deleted_attempts || 0}\n• Answers deleted: ${stats?.deleted_answers || 0}\n• Results deleted: ${stats?.deleted_results || 0}`
+      );
+      await loadResultsAndExams();
+    } catch (err: any) {
+      console.error('Daily quest storage cleanup error:', err);
+      alert(
+        `Could not clean Daily Quest storage: ${err.message || 'Make sure the cleanup SQL function has been run in Supabase.'}`
+      );
+    } finally {
+      setCleaningStorage(false);
+    }
+  };
 
   const handleOpenReview = async (res: ExamResult) => {
     setSelectedReviewResult(res);
@@ -208,15 +241,32 @@ export const AdminResultsPage: React.FC = () => {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={exportToCSV}
-            disabled={filteredResults.length === 0}
-            className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-600/25 hover:bg-emerald-700 transition-all disabled:opacity-40 self-start sm:self-auto"
-          >
-            <Download className="h-4 w-4" />
-            <span>Export CSV Report</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={handleCleanupDailyQuestStorage}
+              disabled={cleaningStorage}
+              className="inline-flex items-center gap-2 rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/60 px-4 py-2.5 text-xs font-bold text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950 transition-all disabled:opacity-50"
+              title="Free server storage by deleting finished Daily Quest attempt & answer data"
+            >
+              {cleaningStorage ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="h-4 w-4" />
+              )}
+              <span>{cleaningStorage ? 'Cleaning Storage...' : 'Clean Daily Quest Storage'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={exportToCSV}
+              disabled={filteredResults.length === 0}
+              className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-600/25 hover:bg-emerald-700 transition-all disabled:opacity-40"
+            >
+              <Download className="h-4 w-4" />
+              <span>Export CSV Report</span>
+            </button>
+          </div>
         </div>
 
         {/* Filter Toolbar */}

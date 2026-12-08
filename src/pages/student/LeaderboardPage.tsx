@@ -16,9 +16,11 @@ import {
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { cleanupFinishedDailyQuestsForStudent } from '../../utils/xp';
 import type { Profile, StudentClass } from '../../types/database';
 
 export const getStudentLevel = (xp: number) => {
+  if (xp < 0) return { title: 'Needs Recovery', badge: 'bg-red-500/10 text-red-500 border-red-500/20', nextAt: 0 };
   if (xp >= 1500) return { title: 'Grandmaster', badge: 'bg-rose-500/10 text-rose-500 border-rose-500/20', nextAt: 2500 };
   if (xp >= 1000) return { title: 'Master', badge: 'bg-purple-500/10 text-purple-400 border-purple-500/20', nextAt: 1500 };
   if (xp >= 600) return { title: 'Scholar', badge: 'bg-blue-500/10 text-blue-400 border-blue-500/20', nextAt: 1000 };
@@ -28,7 +30,7 @@ export const getStudentLevel = (xp: number) => {
 };
 
 export const LeaderboardPage: React.FC = () => {
-  const { user, profile } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
   const [students, setStudents] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedClass, setSelectedClass] = useState<string>('all');
@@ -37,6 +39,10 @@ export const LeaderboardPage: React.FC = () => {
     const fetchLeaderboard = async () => {
       setLoading(true);
       try {
+        if (user) {
+          cleanupFinishedDailyQuestsForStudent().catch(() => {});
+          refreshProfile().catch(() => {});
+        }
         const { data, error } = await supabase
           .from('profiles')
           .select('id, full_name, class, school_name, xp_points, role, is_blocked')
@@ -321,8 +327,20 @@ export const LeaderboardPage: React.FC = () => {
                         </td>
 
                         <td className="p-4 text-right">
-                          <span className="inline-flex items-center gap-1 font-black text-sm text-amber-600 dark:text-amber-400">
-                            <Zap className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                          <span
+                            className={`inline-flex items-center gap-1 font-black text-sm ${
+                              (st.xp_points || 0) < 0
+                                ? 'text-red-600 dark:text-red-400'
+                                : 'text-amber-600 dark:text-amber-400'
+                            }`}
+                          >
+                            <Zap
+                              className={`h-3.5 w-3.5 ${
+                                (st.xp_points || 0) < 0
+                                  ? 'fill-red-500 text-red-500'
+                                  : 'fill-amber-500 text-amber-500'
+                              }`}
+                            />
                             {st.xp_points || 0} XP
                           </span>
                         </td>
@@ -344,11 +362,11 @@ export const LeaderboardPage: React.FC = () => {
               Your XP increases every time you participate in examinations and perform well:
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
               <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
                 <span className="text-amber-400 font-black block text-sm">+50 XP</span>
-                <strong className="text-white block mt-0.5">Participation Reward</strong>
-                <span className="text-slate-400 text-[11px]">Given for completing any quiz attempt</span>
+                <strong className="text-white block mt-0.5">Pass Base Reward</strong>
+                <span className="text-slate-400 text-[11px]">Awarded when you pass any quiz</span>
               </div>
 
               <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
@@ -367,6 +385,12 @@ export const LeaderboardPage: React.FC = () => {
                 <span className="text-blue-400 font-black block text-sm">+25 Bonus XP</span>
                 <strong className="text-white block mt-0.5">Merit Bonus</strong>
                 <span className="text-slate-400 text-[11px]">Awarded for scoring 75% and above</span>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-red-500/15 border border-red-500/30">
+                <span className="text-red-400 font-black block text-sm">-50 XP Penalty</span>
+                <strong className="text-white block mt-0.5">Test Fail Deduction</strong>
+                <span className="text-red-200/80 text-[11px]">Deducted if score is below passing marks</span>
               </div>
             </div>
           </div>
