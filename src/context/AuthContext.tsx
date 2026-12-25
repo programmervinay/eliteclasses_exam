@@ -99,6 +99,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const syncSecureSessionCookie = async (accessToken?: string | null) => {
+    try {
+      if (accessToken) {
+        await fetch('/api/auth/session', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+          credentials: 'same-origin',
+        });
+      } else {
+        await fetch('/api/auth/session', {
+          method: 'DELETE',
+          credentials: 'same-origin',
+        });
+      }
+    } catch {
+      // Safe no-op during Vite-only local dev without Vercel API server
+    }
+  };
+
   useEffect(() => {
     // 1. Initial session check
     supabase.auth.getSession().then(async ({ data: { session } }) => {
@@ -107,6 +128,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (session?.user) {
         const prof = await fetchProfile(session.user.id);
         setProfile(prof);
+        syncSecureSessionCookie(session.access_token);
       } else if (!hasRecoveryUrlParams() && !window.location.search.includes('code=')) {
         clearPasswordRecovery();
       }
@@ -120,6 +142,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsPasswordRecovery(true);
       } else if (event === 'SIGNED_OUT') {
         clearPasswordRecovery();
+        syncSecureSessionCookie(null);
       } else if (event === 'USER_UPDATED') {
         clearPasswordRecovery();
       }
@@ -129,6 +152,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (session?.user) {
         const prof = await fetchProfile(session.user.id);
         setProfile(prof);
+        syncSecureSessionCookie(session.access_token);
       } else {
         setProfile(null);
       }
@@ -209,6 +233,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = async () => {
     clearPasswordRecovery();
+    await syncSecureSessionCookie(null);
     await supabase.auth.signOut();
     setUser(null);
     setSession(null);

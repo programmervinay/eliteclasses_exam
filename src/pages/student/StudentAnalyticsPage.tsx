@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
-import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { AnalyticsSkeleton } from '../../components/common/SkeletonLoaders';
 import { cleanupFinishedDailyQuestsForStudent } from '../../utils/xp';
 import type { ExamResult } from '../../types/database';
 
@@ -45,7 +45,7 @@ export const StudentAnalyticsPage: React.FC = () => {
   }, [user]);
 
   if (loading) {
-    return <LoadingSpinner fullScreen message="Crunching performance data..." />;
+    return <AnalyticsSkeleton />;
   }
 
   // Calculate metrics

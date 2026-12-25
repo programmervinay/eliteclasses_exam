@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { getSecureCookie, setSecureCookie } from '../utils/cookies';
 
 type Theme = 'light' | 'dark';
 
@@ -11,8 +12,10 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setTheme] = useState<Theme>(() => {
+    const cookieSaved = getSecureCookie('elite_theme') as Theme | null;
+    if (cookieSaved === 'light' || cookieSaved === 'dark') return cookieSaved;
     const saved = localStorage.getItem('elite_theme') as Theme;
-    if (saved) return saved;
+    if (saved === 'light' || saved === 'dark') return saved;
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   });
 
@@ -24,6 +27,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       root.classList.remove('dark');
     }
     localStorage.setItem('elite_theme', theme);
+    setSecureCookie('elite_theme', theme, 60 * 60 * 24 * 365);
   }, [theme]);
 
   const toggleTheme = () => {

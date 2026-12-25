@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { seededShuffle } from '../../utils/shuffle';
-import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { QuestionListSkeleton } from '../../components/common/SkeletonLoaders';
 import { useAuth } from '../../context/AuthContext';
 import type { ReviewQuestionItem, Exam } from '../../types/database';
 
@@ -67,7 +67,11 @@ export const AttemptReviewPage: React.FC = () => {
   }, [examId, attemptId]);
 
   if (loading) {
-    return <LoadingSpinner fullScreen message="Loading answer key review..." />;
+    return (
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8">
+        <QuestionListSkeleton />
+      </div>
+    );
   }
 
   if (errorMsg || questions.length === 0) {

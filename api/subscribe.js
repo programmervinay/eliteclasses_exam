@@ -1,5 +1,7 @@
-// Vercel Serverless Function: Save / Update Web Push Subscription
+// Vercel Serverless Function: Save / Update Web Push Subscription (Validated + Cache Invalidation)
 import { createClient } from '@supabase/supabase-js';
+import { cacheDel } from './_lib/redis.js';
+import { applyApiSecurityHeaders, isValidUUID, sanitizeClass, sanitizeText } from './_lib/security.js';
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL || 'https://thmpfhhqtplgiosjebwx.supabase.co';
 const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRobXBmaGhxdHBsZ2lvc2plYnd4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyMDc4ODYsImV4cCI6MjEwOTc4Mzg4Nn0.oUvrLMFAkBd1KTqVlxWgrdniiK3cqpU91EGT6YI0XgQ';
@@ -7,14 +9,7 @@ const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1N
 const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 export default async function handler(req, res) {
-  // Set CORS headers
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
-  );
+  applyApiSecurityHeaders(req, res, 'POST,OPTIONS');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -31,8 +26,26 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid push subscription payload' });
     }
 
-    const { endpoint, keys } = subscription;
-    const userAgent = req.headers['user-agent'] || null;
+    // Validate push endpoint is an HTTPS URL
+    let parsedEndpoint;
+    try {
+      parsedEndpoint = new URL(subscription.endpoint);
+      if (parsedEndpoint.protocol !== 'https:') {
+        return res.status(400).json({ error: 'Push endpoint must use HTTPS' });
+      }
+    } catch {
+      return res.status(400).json({ error: 'Malformed push endpoint URL' });
+    }
+
+    const safeClass = sanitizeClass(studentClass, 'all');
+    const safeUserId = isValidUUID(userId) ? userId.trim() : null;
+    const p256dh = sanitizeText(subscription.keys.p256dh, 300);
+    const auth = sanitizeText(subscription.keys.auth, 200);
+    const userAgent = sanitizeText(req.headers['user-agent'] || '', 300) || null;
+
+    if (!p256dh || !auth) {
+      return res.status(400).json({ error: 'Missing Web Push cryptographic keys' });
+    }
 
     // Upsert subscription into Supabase push_subscriptions table
     const { data, error } = await supabase
@@ -40,11 +53,11 @@ export default async function handler(req, res) {
       .upsert(
         [
           {
-            endpoint,
-            p256dh: keys.p256dh,
-            auth: keys.auth,
-            user_id: userId || null,
-            student_class: studentClass || 'all',
+            endpoint: parsedEndpoint.toString(),
+            p256dh,
+            auth,
+            user_id: safeUserId,
+            student_class: safeClass,
             user_agent: userAgent,
             updated_at: new Date().toISOString(),
           },
@@ -55,13 +68,15 @@ export default async function handler(req, res) {
 
     if (error) {
       console.warn('Supabase push_subscriptions upsert notice:', error.message);
-      // Return 200 with note so client flow doesn't break if table is still being created
       return res.status(200).json({
         success: true,
         saved: false,
         note: error.message,
       });
     }
+
+    // Invalidate cached push subscriptions for this class & 'all'
+    await cacheDel([`elite:push_subs:${safeClass}`, 'elite:push_subs:all']);
 
     return res.status(200).json({
       success: true,

@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavig
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { PWAInstallProvider } from './context/PWAInstallContext';
+import { ToastProvider } from './context/ToastContext';
 import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
@@ -39,10 +40,19 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Hide Navbar & Footer during active exam session for distraction-free environment
   const isExamSession = location.pathname.includes('/session/');
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [location.pathname]);
+
   return (
     <div className="flex flex-col min-h-screen w-full max-w-full overflow-x-hidden">
       {!isExamSession && <Navbar />}
-      <div className="flex-1 w-full max-w-full overflow-x-hidden">{children}</div>
+      <div
+        key={location.pathname}
+        className="flex-1 w-full max-w-full overflow-x-hidden animate-page-enter"
+      >
+        {children}
+      </div>
       {!isExamSession && <Footer />}
       {!isExamSession && <InstallAppBanner />}
       <InstallAppModal />
@@ -73,11 +83,12 @@ const RecoveryRedirectWatcher: React.FC = () => {
 export const App: React.FC = () => {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <PWAInstallProvider>
-          <Router>
-            <RecoveryRedirectWatcher />
-            <AppLayout>
+      <ToastProvider>
+        <AuthProvider>
+          <PWAInstallProvider>
+            <Router>
+              <RecoveryRedirectWatcher />
+              <AppLayout>
               <Routes>
               {/* Public Routes */}
               <Route path="/" element={<HomePage />} />
@@ -217,6 +228,7 @@ export const App: React.FC = () => {
         </Router>
         </PWAInstallProvider>
       </AuthProvider>
+      </ToastProvider>
     </ThemeProvider>
   );
 };

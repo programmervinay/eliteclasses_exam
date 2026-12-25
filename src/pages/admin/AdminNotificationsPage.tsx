@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { AdminSidebar } from '../../components/admin/AdminSidebar';
 import { supabase, APP_CONFIG } from '../../lib/supabase';
+import { useToast } from '../../context/ToastContext';
 import { 
   sendClassNotification, 
   fetchMyNotifications, 
@@ -29,6 +30,7 @@ import {
 import type { StudentClass, NotificationType, Exam, SystemNotification } from '../../types/database';
 
 export const AdminNotificationsPage: React.FC = () => {
+  const { showToast } = useToast();
   const [exams, setExams] = useState<Exam[]>([]);
   const [history, setHistory] = useState<SystemNotification[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
@@ -140,12 +142,15 @@ export const AdminNotificationsPage: React.FC = () => {
   };
 
   const handleDeleteNotification = async (id: string) => {
+    const prevHistory = history;
+    setHistory((prev) => prev.filter((n) => n.id !== id));
+    showToast('Notification deleted.', 'info');
     try {
       const { error } = await supabase.from('notifications').delete().eq('id', id);
       if (error) throw error;
-      setHistory((prev) => prev.filter((n) => n.id !== id));
     } catch (e: any) {
-      alert('Could not delete notification: ' + e.message);
+      setHistory(prevHistory);
+      showToast('Could not delete notification: ' + e.message, 'error');
     }
   };
 

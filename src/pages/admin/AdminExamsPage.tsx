@@ -13,21 +13,29 @@ import {
   ShieldCheck,
   RotateCcw,
   Sparkles,
-  Zap
+  Zap,
+  Search,
+  X
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { AdminSidebar } from '../../components/admin/AdminSidebar';
 import { ExamFormModal } from '../../components/admin/ExamFormModal';
 import { SendClassNotificationModal } from '../../components/admin/SendClassNotificationModal';
-import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { TableRowsSkeleton } from '../../components/common/SkeletonLoaders';
+import { useDebounce } from '../../hooks/useDebounce';
+import { useToast } from '../../context/ToastContext';
+import { invalidateRedisCache, sanitizeSearchInput } from '../../utils/security';
 import type { Exam, StudentClass, ExamStatus } from '../../types/database';
 
 export const AdminExamsPage: React.FC = () => {
+  const { showToast } = useToast();
   const [exams, setExams] = useState<Exam[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedClass, setSelectedClass] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [selectedType, setSelectedType] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearch = useDebounce(searchQuery, 300);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [examToEdit, setExamToEdit] = useState<Exam | null>(null);
@@ -59,30 +67,49 @@ export const AdminExamsPage: React.FC = () => {
 
   const handleTogglePublish = async (exam: Exam) => {
     const newStatus: ExamStatus = exam.status === 'published' ? 'draft' : 'published';
+    const previousExams = exams;
+    setExams((prev) =>
+      prev.map((e) => (e.id === exam.id ? { ...e, status: newStatus } : e))
+    );
+    showToast(
+      `Exam ${newStatus === 'published' ? 'published' : 'moved to draft'}.`,
+      'success'
+    );
     try {
       const { error } = await supabase
         .from('exams')
         .update({ status: newStatus, updated_at: new Date().toISOString() })
         .eq('id', exam.id);
       if (error) throw error;
-      fetchExams();
-    } catch (err) {
+      invalidateRedisCache(['exams'], exam.class);
+    } catch (err: any) {
       console.error('Error toggling status:', err);
+      setExams(previousExams);
+      showToast(`Could not update status: ${err.message || 'Please try again.'}`, 'error');
     }
   };
 
   const handleToggleAttemptPolicy = async (exam: Exam) => {
-    // Toggle between strict 1-time attempt and allow reattempts (3 attempts default)
     const nextAttempts = (exam.max_attempts || 1) === 1 ? 3 : 1;
+    const previousExams = exams;
+    setExams((prev) =>
+      prev.map((e) => (e.id === exam.id ? { ...e, max_attempts: nextAttempts } : e))
+    );
+    showToast(
+      nextAttempts === 1 ? 'Set to 1 Attempt Only.' : 'Reattempts enabled (3x).',
+      'success'
+    );
     try {
       const { error } = await supabase
         .from('exams')
         .update({ max_attempts: nextAttempts, updated_at: new Date().toISOString() })
         .eq('id', exam.id);
       if (error) throw error;
-      fetchExams();
-    } catch (err) {
+      invalidateRedisCache(['exams'], exam.class);
+    } catch (err: any) {
       console.error('Error toggling attempt policy:', err);
+      setExams(previousExams);
+      showToast(`Could not update attempt policy: ${err.message || 'Please try again.'}`, 'error');
     }
   };
 
@@ -91,20 +118,34 @@ export const AdminExamsPage: React.FC = () => {
       return;
     }
 
+    const previousExams = exams;
+    const target = exams.find((e) => e.id === examId);
+    setExams((prev) => prev.filter((e) => e.id !== examId));
+    showToast('Examination removed.', 'info');
+
     try {
       const { error } = await supabase.from('exams').delete().eq('id', examId);
       if (error) throw error;
-      fetchExams();
-    } catch (err) {
+      invalidateRedisCache(['exams'], target?.class);
+    } catch (err: any) {
       console.error('Error deleting exam:', err);
+      setExams(previousExams);
+      showToast(`Failed to delete exam: ${err.message || 'Please try again.'}`, 'error');
     }
   };
 
+  const safeSearch = sanitizeSearchInput(debouncedSearch).toLowerCase();
   const filteredExams = exams.filter((e) => {
     if (selectedClass !== 'all' && e.class !== selectedClass) return false;
     if (selectedStatus !== 'all' && e.status !== selectedStatus) return false;
     if (selectedType === 'daily_bite' && !(e.is_daily_bite || e.exam_type === 'daily_bite')) return false;
     if (selectedType === 'standard' && (e.is_daily_bite || e.exam_type === 'daily_bite')) return false;
+    if (safeSearch) {
+      const matchTitle = e.title?.toLowerCase().includes(safeSearch);
+      const matchTopic = e.topic?.toLowerCase().includes(safeSearch);
+      const matchSubject = e.subject?.name?.toLowerCase().includes(safeSearch);
+      if (!matchTitle && !matchTopic && !matchSubject) return false;
+    }
     return true;
   });
 
@@ -153,11 +194,32 @@ export const AdminExamsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Filter Controls */}
+        {/* Filter Controls with Debounced Search */}
         <div className="flex flex-wrap items-center gap-3 p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm mb-6">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search exam title, topic, or subject..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-10 pr-8 py-1.5 text-xs focus:outline-none focus:border-brand-500"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-2 p-0.5 text-slate-400 hover:text-slate-600"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
             <Filter className="h-4 w-4" />
-            <span>Filters:</span>
+            <span className="hidden sm:inline">Filters:</span>
           </div>
 
           <select
@@ -202,7 +264,7 @@ export const AdminExamsPage: React.FC = () => {
 
         {/* Exams Table */}
         {loading ? (
-          <LoadingSpinner message="Loading examinations..." />
+          <TableRowsSkeleton rows={5} cols={7} />
         ) : filteredExams.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 p-12 text-center bg-white dark:bg-slate-900">
             <BookOpen className="mx-auto h-12 w-12 text-slate-400 mb-3" />

@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
-import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { CardDetailSkeleton } from '../../components/common/SkeletonLoaders';
 import type { Exam } from '../../types/database';
 
 export const ExamInstructionsPage: React.FC = () => {
@@ -76,7 +76,7 @@ export const ExamInstructionsPage: React.FC = () => {
   }, [examId]);
 
   if (loading) {
-    return <LoadingSpinner fullScreen message="Loading examination instructions..." />;
+    return <CardDetailSkeleton />;
   }
 
   if (!exam || errorMsg) {

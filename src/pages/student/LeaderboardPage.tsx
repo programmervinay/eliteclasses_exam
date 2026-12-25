@@ -11,12 +11,16 @@ import {
   Flame, 
   Sparkles,
   School,
-  ArrowLeft
+  ArrowLeft,
+  Search,
+  X
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
-import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { LeaderboardSkeleton } from '../../components/common/SkeletonLoaders';
+import { useDebounce } from '../../hooks/useDebounce';
 import { cleanupFinishedDailyQuestsForStudent } from '../../utils/xp';
+import { sanitizeClassFilter, sanitizeSearchInput } from '../../utils/security';
 import type { Profile, StudentClass } from '../../types/database';
 
 export const getStudentLevel = (xp: number) => {
@@ -34,6 +38,8 @@ export const LeaderboardPage: React.FC = () => {
   const [students, setStudents] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedClass, setSelectedClass] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearch = useDebounce(searchQuery, 300);
 
   useEffect(() => {
     const fetchLeaderboard = async () => {
@@ -43,18 +49,41 @@ export const LeaderboardPage: React.FC = () => {
           cleanupFinishedDailyQuestsForStudent().catch(() => {});
           refreshProfile().catch(() => {});
         }
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('id, full_name, class, school_name, xp_points, role, is_blocked')
-          .eq('role', 'student')
-          .order('xp_points', { ascending: false });
 
-        if (error) throw error;
-        // Exclude blocked or purged records
-        const active = (data as Profile[] || []).filter(
-          (s) => !s.is_blocked && !s.full_name?.startsWith('[FRAUD DELETED]')
-        );
-        setStudents(active);
+        // 1. Try Redis-cached leaderboard endpoint first
+        const safeClass = sanitizeClassFilter(selectedClass, 'all');
+        let loadedFromCache = false;
+        try {
+          const cacheRes = await fetch(`/api/cache/leaderboard?class=${encodeURIComponent(safeClass)}`);
+          if (cacheRes.ok) {
+            const payload = await cacheRes.json();
+            if (Array.isArray(payload?.students)) {
+              setStudents(payload.students as Profile[]);
+              loadedFromCache = true;
+            }
+          }
+        } catch {
+          // Fallback to direct Supabase query below
+        }
+
+        if (!loadedFromCache) {
+          let query = supabase
+            .from('profiles')
+            .select('id, full_name, class, school_name, xp_points, role, is_blocked')
+            .eq('role', 'student')
+            .order('xp_points', { ascending: false });
+
+          if (safeClass !== 'all') {
+            query = query.eq('class', safeClass);
+          }
+
+          const { data, error } = await query;
+          if (error) throw error;
+          const active = ((data as Profile[]) || []).filter(
+            (s) => !s.is_blocked && !s.full_name?.startsWith('[FRAUD DELETED]')
+          );
+          setStudents(active);
+        }
       } catch (err) {
         console.error('Error fetching leaderboard:', err);
       } finally {
@@ -63,21 +92,30 @@ export const LeaderboardPage: React.FC = () => {
     };
 
     fetchLeaderboard();
-  }, []);
+  }, [selectedClass, user]);
 
-  const filteredStudents = students.filter((s) => {
+  const classStudents = students.filter((s) => {
     if (selectedClass !== 'all' && s.class !== selectedClass) return false;
     return true;
   });
 
-  const currentUserIndex = filteredStudents.findIndex((s) => s.id === user?.id);
+  const safeSearch = sanitizeSearchInput(debouncedSearch).toLowerCase();
+  const filteredStudents = classStudents.filter((s) => {
+    if (!safeSearch) return true;
+    return (
+      s.full_name?.toLowerCase().includes(safeSearch) ||
+      s.school_name?.toLowerCase().includes(safeSearch)
+    );
+  });
+
+  const currentUserIndex = classStudents.findIndex((s) => s.id === user?.id);
   const userRank = currentUserIndex !== -1 ? currentUserIndex + 1 : null;
   const userXp = profile?.xp_points || 0;
   const userLevel = getStudentLevel(userXp);
 
-  const top1 = filteredStudents[0];
-  const top2 = filteredStudents[1];
-  const top3 = filteredStudents[2];
+  const top1 = classStudents[0];
+  const top2 = classStudents[1];
+  const top3 = classStudents[2];
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 animate-fade-in">
@@ -130,41 +168,64 @@ export const LeaderboardPage: React.FC = () => {
         )}
       </div>
 
-      {/* Class Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-6">
-        <button
-          type="button"
-          onClick={() => setSelectedClass('all')}
-          className={`px-4 py-2 rounded-2xl text-xs font-bold whitespace-nowrap transition-all ${
-            selectedClass === 'all'
-              ? 'bg-brand-600 text-white shadow-md shadow-brand-600/25'
-              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:bg-slate-50'
-          }`}
-        >
-          All Classes (Overall Leaderboard)
-        </button>
-        {(['10th', '9th', '8th', '7th', '6th'] as StudentClass[]).map((cls) => (
+      {/* Class Filter Tabs & Debounced Student Search */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
+        <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0">
           <button
-            key={cls}
             type="button"
-            onClick={() => setSelectedClass(cls)}
+            onClick={() => setSelectedClass('all')}
             className={`px-4 py-2 rounded-2xl text-xs font-bold whitespace-nowrap transition-all ${
-              selectedClass === cls
+              selectedClass === 'all'
                 ? 'bg-brand-600 text-white shadow-md shadow-brand-600/25'
                 : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:bg-slate-50'
             }`}
           >
-            Class {cls} Only
+            All Classes
           </button>
-        ))}
+          {(['10th', '9th', '8th', '7th', '6th'] as StudentClass[]).map((cls) => (
+            <button
+              key={cls}
+              type="button"
+              onClick={() => setSelectedClass(cls)}
+              className={`px-4 py-2 rounded-2xl text-xs font-bold whitespace-nowrap transition-all ${
+                selectedClass === cls
+                  ? 'bg-brand-600 text-white shadow-md shadow-brand-600/25'
+                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:bg-slate-50'
+              }`}
+            >
+              Class {cls}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full md:w-64 shrink-0">
+          <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Find student or school..."
+            className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pl-10 pr-8 py-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-brand-500"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-2 p-0.5 text-slate-400 hover:text-slate-600"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </div>
 
       {loading ? (
-        <LoadingSpinner message="Calculating real-time student leaderboard..." />
+        <LeaderboardSkeleton />
       ) : (
         <>
-          {/* Top 3 Podium (Shown if at least 2 students exist) */}
-          {filteredStudents.length >= 2 && (
+          {/* Top 3 Podium (Zero layout shift: fixed heights without transform overflow) */}
+          {classStudents.length >= 2 && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 items-end">
               
               {/* #2 Rank (Silver) */}
@@ -190,10 +251,10 @@ export const LeaderboardPage: React.FC = () => {
 
               {/* #1 Rank (Gold Champion) */}
               {top1 && (
-                <div className="order-1 md:order-2 rounded-3xl bg-gradient-to-b from-amber-500/10 via-white dark:via-slate-900 to-white dark:to-slate-900 border-2 border-amber-400/60 dark:border-amber-500/40 p-7 text-center shadow-2xl relative overflow-hidden scale-105">
+                <div className="order-1 md:order-2 rounded-3xl bg-gradient-to-b from-amber-500/10 via-white dark:via-slate-900 to-white dark:to-slate-900 border-2 border-amber-400/60 dark:border-amber-500/40 p-7 sm:py-8 text-center shadow-2xl relative overflow-hidden">
                   <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500" />
                   <div className="mx-auto mb-2 flex h-6 items-center justify-center">
-                    <Crown className="h-6 w-6 text-amber-500 fill-amber-400 animate-bounce" />
+                    <Crown className="h-6 w-6 text-amber-500 fill-amber-400" />
                   </div>
                   <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-tr from-amber-400 to-yellow-300 text-slate-950 font-black text-2xl shadow-lg shadow-amber-500/30">
                     🥇 1

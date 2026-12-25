@@ -9,16 +9,22 @@ import {
   CheckCircle2, 
   AlertCircle,
   BookOpen,
-  Filter
+  Filter,
+  Search,
+  X
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { AdminSidebar } from '../../components/admin/AdminSidebar';
 import { QuestionFormModal } from '../../components/admin/QuestionFormModal';
 import { BulkImportModal } from '../../components/admin/BulkImportModal';
-import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { QuestionListSkeleton } from '../../components/common/SkeletonLoaders';
+import { useDebounce } from '../../hooks/useDebounce';
+import { useToast } from '../../context/ToastContext';
+import { sanitizeSearchInput } from '../../utils/security';
 import type { Exam, Question } from '../../types/database';
 
 export const AdminQuestionsPage: React.FC = () => {
+  const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialExamId = searchParams.get('examId') || '';
 
@@ -26,6 +32,8 @@ export const AdminQuestionsPage: React.FC = () => {
   const [selectedExamId, setSelectedExamId] = useState<string>(initialExamId);
   const [questions, setQuestions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearch = useDebounce(searchQuery, 300);
 
   // Modals
   const [isQuestionModalOpen, setIsQuestionModalOpen] = useState(false);
@@ -81,16 +89,28 @@ export const AdminQuestionsPage: React.FC = () => {
 
   const handleDeleteQuestion = async (qId: string) => {
     if (!window.confirm('Delete this question?')) return;
+    const previousQuestions = questions;
+    setQuestions((prev) => prev.filter((q) => q.id !== qId));
+    showToast('Question deleted.', 'info');
     try {
       const { error } = await supabase.from('questions').delete().eq('id', qId);
       if (error) throw error;
-      fetchQuestions();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error deleting question:', err);
+      setQuestions(previousQuestions);
+      showToast(`Failed to delete question: ${err.message || 'Please try again.'}`, 'error');
     }
   };
 
   const selectedExam = exams.find((e) => e.id === selectedExamId);
+  const safeSearch = sanitizeSearchInput(debouncedSearch).toLowerCase();
+  const filteredQuestions = questions.filter((q) => {
+    if (!safeSearch) return true;
+    return (
+      q.question_text?.toLowerCase().includes(safeSearch) ||
+      q.explanation?.toLowerCase().includes(safeSearch)
+    );
+  });
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] bg-slate-50 dark:bg-slate-950">
@@ -134,17 +154,17 @@ export const AdminQuestionsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Exam Selection Dropdown */}
-        <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-brand-600 dark:text-brand-400" />
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+        {/* Exam Selection & Debounced Question Search */}
+        <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <BookOpen className="h-4 w-4 text-brand-600 dark:text-brand-400 shrink-0" />
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
               Select Examination:
             </label>
             <select
               value={selectedExamId}
               onChange={(e) => setSelectedExamId(e.target.value)}
-              className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-brand-500 max-w-xs sm:max-w-md truncate"
+              className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-brand-500 w-full sm:w-auto max-w-full sm:max-w-md truncate"
             >
               {exams.map((exam) => (
                 <option key={exam.id} value={exam.id}>
@@ -154,27 +174,54 @@ export const AdminQuestionsPage: React.FC = () => {
             </select>
           </div>
 
-          {selectedExam && (
-            <div className="text-xs text-slate-500">
-              Target Class: <strong className="text-slate-800 dark:text-slate-200">Class {selectedExam.class}</strong> • Marks: <strong className="text-slate-800 dark:text-slate-200">{selectedExam.total_marks}</strong>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="relative w-full sm:w-60">
+              <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search questions..."
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-10 pr-8 py-1.5 text-xs focus:outline-none focus:border-brand-500"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear question search"
+                  className="absolute right-2.5 top-2 p-0.5 text-slate-400 hover:text-slate-600"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
-          )}
+
+            {selectedExam && (
+              <div className="text-xs text-slate-500 shrink-0">
+                Class <strong className="text-slate-800 dark:text-slate-200">{selectedExam.class}</strong> • <strong className="text-slate-800 dark:text-slate-200">{selectedExam.total_marks} Marks</strong>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Questions List */}
         {loading ? (
-          <LoadingSpinner message="Loading questions..." />
-        ) : questions.length === 0 ? (
+          <QuestionListSkeleton />
+        ) : filteredQuestions.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 p-12 text-center bg-white dark:bg-slate-900">
             <HelpCircle className="mx-auto h-12 w-12 text-slate-400 mb-3" />
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">No Questions in this Examination</h3>
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              {questions.length === 0 ? 'No Questions in this Examination' : 'No Matching Questions'}
+            </h3>
             <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
-              Click "Add Question" to create questions manually or "Bulk Import" to directly paste or upload multiple questions from CSV/Excel.
+              {questions.length === 0
+                ? 'Click "Add Question" to create questions manually or "Bulk Import" to directly paste or upload multiple questions from CSV/Excel.'
+                : 'Try adjusting your search query.'}
             </p>
           </div>
         ) : (
           <div className="space-y-4">
-            {questions.map((q, idx) => {
+            {filteredQuestions.map((q, idx) => {
               const options = (q.options || []).sort((a: any, b: any) => a.display_order - b.display_order);
               const correctIds = q.answer_key?.correct_option_ids || [];
 

@@ -124,17 +124,22 @@ export const NotificationBell: React.FC = () => {
   };
 
   const markAllAsRead = async () => {
+    const previousNotifications = notifications;
+    const previousUnread = unreadCount;
     setUnreadCount(0);
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
     try {
       if (user) {
-        await supabase
+        const { error } = await supabase
           .from('notifications')
           .update({ is_read: true })
           .eq('user_id', user.id);
+        if (error) throw error;
       }
     } catch (e) {
-      console.debug('Error marking as read:', e);
+      console.debug('Error marking as read, rolling back optimistic update:', e);
+      setNotifications(previousNotifications);
+      setUnreadCount(previousUnread);
     }
   };
 

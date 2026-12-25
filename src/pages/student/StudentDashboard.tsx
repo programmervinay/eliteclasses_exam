@@ -30,6 +30,8 @@ import { requestWebPushPermission } from '../../services/notificationService';
 import { EditProfileModal } from '../../components/student/EditProfileModal';
 import { getStudentLevel } from './LeaderboardPage';
 import { cleanupFinishedDailyQuestsForStudent } from '../../utils/xp';
+import { sanitizeClassFilter } from '../../utils/security';
+import { DashboardSkeleton } from '../../components/common/SkeletonLoaders';
 import type { Exam, Attempt, ExamResult, Subject } from '../../types/database';
 
 export const StudentDashboard: React.FC = () => {
@@ -57,15 +59,33 @@ export const StudentDashboard: React.FC = () => {
           refreshProfile().catch(() => {});
         }
 
-        // 1. Fetch exams for student's class
-        const { data: examsData } = await supabase
-          .from('exams')
-          .select('*, subject:subjects(*)')
-          .eq('class', studentClass)
-          .in('status', ['published', 'scheduled', 'completed'])
-          .order('created_at', { ascending: false });
+        // 1. Fetch exams & subjects for student's class via Redis cache (with Supabase fallback)
+        const safeClass = sanitizeClassFilter(studentClass, '10th');
+        let loadedFromCache = false;
+        try {
+          const cacheRes = await fetch(`/api/cache/exams?class=${encodeURIComponent(safeClass)}`);
+          if (cacheRes.ok) {
+            const cachedPayload = await cacheRes.json();
+            if (Array.isArray(cachedPayload?.exams)) {
+              setExams(cachedPayload.exams as Exam[]);
+              setSubjects((cachedPayload.subjects || []) as Subject[]);
+              loadedFromCache = true;
+            }
+          }
+        } catch {
+          // Fallback to direct Supabase query below
+        }
 
-        if (examsData) setExams(examsData as Exam[]);
+        if (!loadedFromCache) {
+          const { data: examsData } = await supabase
+            .from('exams')
+            .select('*, subject:subjects(*)')
+            .eq('class', safeClass)
+            .in('status', ['published', 'scheduled', 'completed'])
+            .order('created_at', { ascending: false });
+
+          if (examsData) setExams(examsData as Exam[]);
+        }
 
         // 2. Fetch student's attempts, results & daily quest completion records
         if (user) {
@@ -97,14 +117,16 @@ export const StudentDashboard: React.FC = () => {
           setDailyQuestCompletions(completionMap);
         }
 
-        // 4. Fetch subjects for this class
-        const { data: subjectsData } = await supabase
-          .from('subjects')
-          .select('*')
-          .eq('class', studentClass)
-          .order('name');
+        // 4. Fetch subjects if not already populated by Redis cache
+        if (!loadedFromCache) {
+          const { data: subjectsData } = await supabase
+            .from('subjects')
+            .select('*')
+            .eq('class', safeClass)
+            .order('name');
 
-        if (subjectsData) setSubjects(subjectsData as Subject[]);
+          if (subjectsData) setSubjects(subjectsData as Subject[]);
+        }
       } catch (err) {
         console.error('Error loading student dashboard:', err);
       } finally {
@@ -116,7 +138,7 @@ export const StudentDashboard: React.FC = () => {
   }, [studentClass, user]);
 
   if (loading) {
-    return <LoadingSpinner fullScreen message="Loading examination schedule..." />;
+    return <DashboardSkeleton />;
   }
 
   // Calculate statistics

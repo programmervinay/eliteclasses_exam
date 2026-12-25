@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Save, AlertCircle, ShieldCheck, RotateCcw, Zap, Flame, BookOpen } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { invalidateRedisCache } from '../../utils/security';
 import type { Exam, StudentClass, TimerMode, NavigationMode, ExamStatus, Subject } from '../../types/database';
 
 interface ExamFormModalProps {
@@ -173,6 +174,7 @@ export const ExamFormModal: React.FC<ExamFormModalProps> = ({
         if (error) throw error;
       }
 
+      await invalidateRedisCache(['exams'], studentClass);
       onSaved();
       onClose();
     } catch (err: any) {

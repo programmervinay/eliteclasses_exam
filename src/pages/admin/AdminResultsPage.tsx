@@ -23,10 +23,14 @@ import {
 } from 'lucide-react';
 import { supabase, APP_CONFIG } from '../../lib/supabase';
 import { AdminSidebar } from '../../components/admin/AdminSidebar';
-import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { TableRowsSkeleton } from '../../components/common/SkeletonLoaders';
+import { useDebounce } from '../../hooks/useDebounce';
+import { useToast } from '../../context/ToastContext';
+import { sanitizeSearchInput } from '../../utils/security';
 import type { ExamResult, Exam, ReviewQuestionItem } from '../../types/database';
 
 export const AdminResultsPage: React.FC = () => {
+  const { showToast } = useToast();
   const [results, setResults] = useState<ExamResult[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,6 +46,7 @@ export const AdminResultsPage: React.FC = () => {
   const [selectedClass, setSelectedClass] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearch = useDebounce(searchQuery, 300);
   const [cleaningStorage, setCleaningStorage] = useState(false);
 
   const loadResultsAndExams = async () => {
@@ -107,14 +112,16 @@ export const AdminResultsPage: React.FC = () => {
       if (error) throw error;
 
       const stats = data as any;
-      alert(
-        `Storage cleanup complete!\n• Daily Quests cleaned: ${stats?.cleaned_pairs || 0}\n• Attempts deleted: ${stats?.deleted_attempts || 0}\n• Answers deleted: ${stats?.deleted_answers || 0}\n• Results deleted: ${stats?.deleted_results || 0}`
+      showToast(
+        `Cleaned ${stats?.cleaned_pairs || 0} Daily Quests (${stats?.deleted_answers || 0} answers freed).`,
+        'success'
       );
       await loadResultsAndExams();
     } catch (err: any) {
       console.error('Daily quest storage cleanup error:', err);
-      alert(
-        `Could not clean Daily Quest storage: ${err.message || 'Make sure the cleanup SQL function has been run in Supabase.'}`
+      showToast(
+        `Could not clean Daily Quest storage: ${err.message || 'Check SQL RPC setup.'}`,
+        'error'
       );
     } finally {
       setCleaningStorage(false);
@@ -208,16 +215,16 @@ export const AdminResultsPage: React.FC = () => {
     document.body.removeChild(link);
   };
 
+  const safeSearch = sanitizeSearchInput(debouncedSearch).toLowerCase();
   const filteredResults = results.filter((r) => {
     if (selectedExamId !== 'all' && r.exam_id !== selectedExamId) return false;
     if (selectedClass !== 'all' && r.student?.class !== selectedClass) return false;
     if (selectedStatus !== 'all' && r.result_status !== selectedStatus) return false;
 
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const matchName = r.student?.full_name?.toLowerCase().includes(q);
-      const matchExam = r.exam?.title?.toLowerCase().includes(q);
-      const matchPhone = r.student?.phone?.includes(q);
+    if (safeSearch) {
+      const matchName = r.student?.full_name?.toLowerCase().includes(safeSearch);
+      const matchExam = r.exam?.title?.toLowerCase().includes(safeSearch);
+      const matchPhone = r.student?.phone?.includes(safeSearch);
       return matchName || matchExam || matchPhone;
     }
 
@@ -278,8 +285,18 @@ export const AdminResultsPage: React.FC = () => {
               placeholder="Search student or exam title..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-10 pr-3.5 py-1.5 text-xs focus:outline-none focus:border-brand-500"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-10 pr-8 py-1.5 text-xs focus:outline-none focus:border-brand-500"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear results search"
+                className="absolute right-2.5 top-2 p-0.5 text-slate-400 hover:text-slate-600"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
 
           <select
@@ -321,7 +338,7 @@ export const AdminResultsPage: React.FC = () => {
 
         {/* Results Table */}
         {loading ? (
-          <LoadingSpinner message="Loading examination results..." />
+          <TableRowsSkeleton rows={6} cols={7} />
         ) : filteredResults.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 p-12 text-center bg-white dark:bg-slate-900">
             <Award className="mx-auto h-12 w-12 text-slate-400 mb-3" />

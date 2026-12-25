@@ -93,10 +93,12 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           </h2>
         )}
         {question.image_url && (
-          <div className={`${question.question_text ? 'mt-4' : ''} relative group inline-block w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2 sm:p-3`}>
+          <div className={`${question.question_text ? 'mt-4' : ''} relative group flex items-center justify-center w-full min-h-[160px] rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2 sm:p-3`}>
             <img
               src={question.image_url}
               alt="Question illustration"
+              loading="eager"
+              decoding="async"
               onClick={() => setZoomedImageUrl(question.image_url)}
               className="mx-auto max-h-72 sm:max-h-80 w-auto max-w-full rounded-xl object-contain cursor-zoom-in"
             />

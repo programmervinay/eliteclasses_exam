@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { supabase, APP_CONFIG } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
-import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { CardDetailSkeleton } from '../../components/common/SkeletonLoaders';
 import { calculateEarnedXp } from '../../utils/xp';
 import type { ExamResult } from '../../types/database';
 
@@ -60,7 +60,7 @@ export const ExamResultPage: React.FC = () => {
   }, [attemptId]);
 
   if (loading) {
-    return <LoadingSpinner fullScreen message="Compiling verified scorecard..." />;
+    return <CardDetailSkeleton />;
   }
 
   if (!result) {

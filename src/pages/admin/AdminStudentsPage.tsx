@@ -20,15 +20,20 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { AdminSidebar } from '../../components/admin/AdminSidebar';
-import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { TableRowsSkeleton } from '../../components/common/SkeletonLoaders';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
+import { useDebounce } from '../../hooks/useDebounce';
+import { invalidateRedisCache, sanitizeSearchInput } from '../../utils/security';
 import type { Profile, UserRole } from '../../types/database';
 
 export const AdminStudentsPage: React.FC = () => {
   const { user } = useAuth();
+  const { showToast } = useToast();
   const [students, setStudents] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearch = useDebounce(searchQuery, 300);
   const [selectedClass, setSelectedClass] = useState<string>('all');
   const [selectedRole, setSelectedRole] = useState<string>('all');
 
@@ -71,6 +76,12 @@ export const AdminStudentsPage: React.FC = () => {
       return;
     }
 
+    const previousStudents = students;
+    setStudents((prev) =>
+      prev.map((s) => (s.id === student.id ? { ...s, role: newRole } : s))
+    );
+    showToast(`${student.full_name} updated to ${newRole}.`, 'success');
+
     try {
       const { error } = await supabase
         .from('profiles')
@@ -78,15 +89,26 @@ export const AdminStudentsPage: React.FC = () => {
         .eq('id', student.id);
 
       if (error) throw error;
-      fetchStudents();
+      invalidateRedisCache(['leaderboard'], student.class);
     } catch (err: any) {
-      alert(`Error updating role: ${err.message}`);
+      setStudents(previousStudents);
+      showToast(`Error updating role: ${err.message}`, 'error');
     }
   };
 
-  // Block / Unblock student
+  // Block / Unblock student (Optimistic UI with rollback)
   const handleToggleBlock = async (student: Profile, shouldBlock: boolean) => {
     setIsBlocking(true);
+    const previousStudents = students;
+    setStudents((prev) =>
+      prev.map((s) => (s.id === student.id ? { ...s, is_blocked: shouldBlock } : s))
+    );
+    setAccountToBlock(null);
+    showToast(
+      `Student ${student.full_name} ${shouldBlock ? 'BLOCKED' : 'UNBLOCKED'}.`,
+      shouldBlock ? 'info' : 'success'
+    );
+
     try {
       const { error } = await supabase.rpc('admin_block_student', {
         p_student_id: student.id,
@@ -94,7 +116,6 @@ export const AdminStudentsPage: React.FC = () => {
       });
 
       if (error) {
-        // Fallback direct profile update
         const { error: updErr } = await supabase
           .from('profiles')
           .update({ is_blocked: shouldBlock, updated_at: new Date().toISOString() })
@@ -102,61 +123,60 @@ export const AdminStudentsPage: React.FC = () => {
         if (updErr) throw updErr;
       }
 
-      setAccountToBlock(null);
-      await fetchStudents();
-      alert(`Student ${student.full_name} has been ${shouldBlock ? 'BLOCKED' : 'UNBLOCKED'}.`);
+      invalidateRedisCache(['leaderboard'], student.class);
     } catch (err: any) {
       console.error('Error toggling block:', err);
-      alert(`Error: ${err.message || 'Failed to update student status.'}`);
+      setStudents(previousStudents);
+      showToast(`Error: ${err.message || 'Failed to update student status.'}`, 'error');
     } finally {
       setIsBlocking(false);
     }
   };
 
-  // Permanently Delete Student Account
+  // Permanently Delete Student Account (Optimistic UI with rollback)
   const handleDeleteStudentAccount = async () => {
     if (!accountToDelete) return;
+    const targetStudent = accountToDelete;
+    const previousStudents = students;
     setIsDeleting(true);
+    setStudents((prev) => prev.filter((s) => s.id !== targetStudent.id));
+    setAccountToDelete(null);
+    setConfirmedFraud(false);
 
     try {
-      // 1. Call Supabase RPC
       const { error: rpcError } = await supabase.rpc('admin_delete_student', {
-        p_student_id: accountToDelete.id,
+        p_student_id: targetStudent.id,
       });
 
       if (!rpcError) {
-        setAccountToDelete(null);
-        setConfirmedFraud(false);
-        await fetchStudents();
-        alert(`Account for ${accountToDelete.full_name} and all test records permanently deleted.`);
+        invalidateRedisCache(['leaderboard'], targetStudent.class);
+        showToast(`Account for ${targetStudent.full_name} permanently deleted.`, 'success');
         return;
       }
 
       console.warn('RPC deletion fallback:', rpcError);
 
-      // 2. Fallback manual cascade cleanup
       const { data: attempts } = await supabase
         .from('attempts')
         .select('id')
-        .eq('student_id', accountToDelete.id);
+        .eq('student_id', targetStudent.id);
 
       if (attempts && attempts.length > 0) {
         const attemptIds = attempts.map((a) => a.id);
         await supabase.from('attempt_answers').delete().in('attempt_id', attemptIds);
       }
 
-      await supabase.from('suspicious_events').delete().eq('student_id', accountToDelete.id);
-      await supabase.from('results').delete().eq('student_id', accountToDelete.id);
-      await supabase.from('attempts').delete().eq('student_id', accountToDelete.id);
-      await supabase.from('profiles').delete().eq('id', accountToDelete.id);
+      await supabase.from('suspicious_events').delete().eq('student_id', targetStudent.id);
+      await supabase.from('results').delete().eq('student_id', targetStudent.id);
+      await supabase.from('attempts').delete().eq('student_id', targetStudent.id);
+      await supabase.from('profiles').delete().eq('id', targetStudent.id);
 
-      setAccountToDelete(null);
-      setConfirmedFraud(false);
-      await fetchStudents();
-      alert(`Account for ${accountToDelete.full_name} has been deleted.`);
+      invalidateRedisCache(['leaderboard'], targetStudent.class);
+      showToast(`Account for ${targetStudent.full_name} has been deleted.`, 'success');
     } catch (err: any) {
       console.error('Delete error:', err);
-      alert(`Error deleting account: ${err.message || 'Please check permissions.'}`);
+      setStudents(previousStudents);
+      showToast(`Error deleting account: ${err.message || 'Please check permissions.'}`, 'error');
     } finally {
       setIsDeleting(false);
     }
@@ -172,18 +192,18 @@ export const AdminStudentsPage: React.FC = () => {
     setTimeout(() => setCopiedSql(false), 2500);
   };
 
-  // Filter students (exclude already marked fraud/terminated accounts)
+  // Filter students (uses sanitized debounced search)
+  const safeSearch = sanitizeSearchInput(debouncedSearch).toLowerCase();
   const filteredStudents = students.filter((s) => {
     if (s.full_name?.startsWith('[FRAUD DELETED]')) return false;
     if (s.school_name === '[ACCOUNT PERMANENTLY TERMINATED BY TEACHER]') return false;
     if (selectedClass !== 'all' && s.class !== selectedClass) return false;
     if (selectedRole !== 'all' && s.role !== selectedRole) return false;
 
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      const matchName = s.full_name?.toLowerCase().includes(query);
-      const matchEmail = s.email?.toLowerCase().includes(query);
-      const matchPhone = s.phone?.includes(query);
+    if (safeSearch) {
+      const matchName = s.full_name?.toLowerCase().includes(safeSearch);
+      const matchEmail = s.email?.toLowerCase().includes(safeSearch);
+      const matchPhone = s.phone?.includes(safeSearch);
       return matchName || matchEmail || matchPhone;
     }
 
@@ -258,8 +278,18 @@ export const AdminStudentsPage: React.FC = () => {
               placeholder="Search by student name, email, or mobile..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-10 pr-3.5 py-1.5 text-xs focus:outline-none focus:border-brand-500"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-10 pr-8 py-1.5 text-xs focus:outline-none focus:border-brand-500"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear student search"
+                className="absolute right-2.5 top-2 p-0.5 text-slate-400 hover:text-slate-600"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
 
           <select
@@ -288,7 +318,7 @@ export const AdminStudentsPage: React.FC = () => {
 
         {/* Students Table */}
         {loading ? (
-          <LoadingSpinner message="Loading registered student records..." />
+          <TableRowsSkeleton rows={6} cols={8} />
         ) : filteredStudents.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 p-12 text-center bg-white dark:bg-slate-900">
             <Users className="mx-auto h-12 w-12 text-slate-400 mb-3" />

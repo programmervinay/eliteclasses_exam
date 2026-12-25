@@ -21,16 +21,6 @@ export const ExamTimer: React.FC<ExamTimerProps> = ({
   onQuestionTimeExpired,
   startedAt,
 }) => {
-  // If timer mode is 'none', render simple indicator
-  if (timerMode === 'none') {
-    return (
-      <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300">
-        <Clock className="h-4 w-4 text-slate-400" />
-        <span>No Time Limit</span>
-      </div>
-    );
-  }
-
   // Calculate remaining seconds for whole exam based on server startedAt
   const calculateExamRemaining = () => {
     if (!startedAt) return totalDurationSeconds;
@@ -52,6 +42,7 @@ export const ExamTimer: React.FC<ExamTimerProps> = ({
 
   // Main tick effect
   useEffect(() => {
+    if (timerMode === 'none') return;
     const interval = setInterval(() => {
       if (timerMode === 'exam') {
         const remaining = calculateExamRemaining();
@@ -75,6 +66,16 @@ export const ExamTimer: React.FC<ExamTimerProps> = ({
 
     return () => clearInterval(interval);
   }, [timerMode, startedAt, totalDurationSeconds, questionTimeLimitSeconds, onTimeExpired, onQuestionTimeExpired]);
+
+  // If timer mode is 'none', render simple indicator
+  if (timerMode === 'none') {
+    return (
+      <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300">
+        <Clock className="h-4 w-4 text-slate-400" />
+        <span>No Time Limit</span>
+      </div>
+    );
+  }
 
   const activeRemaining = timerMode === 'exam' ? examRemaining : questionRemaining;
   const isUrgent = timerMode === 'exam' ? activeRemaining < 120 : activeRemaining < 15;
@@ -101,7 +102,7 @@ export const ExamTimer: React.FC<ExamTimerProps> = ({
       
       <div className="flex flex-col">
         <div className="flex items-center gap-1.5">
-          <span className="font-mono text-xs sm:text-sm font-bold tracking-tight">
+          <span className="font-mono tabular-nums text-xs sm:text-sm font-bold tracking-tight min-w-[3.25rem]">
             {formattedTime}
           </span>
           <span className="hidden sm:inline text-[10px] text-slate-500 dark:text-slate-400 font-medium">

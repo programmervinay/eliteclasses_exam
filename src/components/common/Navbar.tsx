@@ -48,6 +48,9 @@ export const Navbar: React.FC = () => {
             <img
               src="/icons/icon-192x192.png"
               alt="Elite Classes Logo"
+              width={40}
+              height={40}
+              decoding="async"
               className="h-full w-full object-cover"
             />
           </div>

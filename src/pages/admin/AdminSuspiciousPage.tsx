@@ -8,11 +8,14 @@ import {
   Copy, 
   Clock, 
   Info,
-  CheckCircle2
+  CheckCircle2,
+  X
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { AdminSidebar } from '../../components/admin/AdminSidebar';
-import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { TableRowsSkeleton } from '../../components/common/SkeletonLoaders';
+import { useDebounce } from '../../hooks/useDebounce';
+import { sanitizeSearchInput } from '../../utils/security';
 import type { SuspiciousEvent, Exam } from '../../types/database';
 
 export const AdminSuspiciousPage: React.FC = () => {
@@ -23,6 +26,7 @@ export const AdminSuspiciousPage: React.FC = () => {
   const [selectedExamId, setSelectedExamId] = useState<string>('all');
   const [selectedEventType, setSelectedEventType] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearch = useDebounce(searchQuery, 300);
 
   useEffect(() => {
     const fetchSuspiciousEvents = async () => {
@@ -116,14 +120,14 @@ export const AdminSuspiciousPage: React.FC = () => {
     return <span className="text-red-600 font-bold">Requires teacher review (6+)</span>;
   };
 
+  const safeSearch = sanitizeSearchInput(debouncedSearch).toLowerCase();
   const filteredEvents = events.filter((e) => {
     if (selectedExamId !== 'all' && e.exam_id !== selectedExamId) return false;
     if (selectedEventType !== 'all' && e.event_type !== selectedEventType) return false;
 
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const matchName = e.student?.full_name?.toLowerCase().includes(q);
-      const matchExam = e.exam?.title?.toLowerCase().includes(q);
+    if (safeSearch) {
+      const matchName = e.student?.full_name?.toLowerCase().includes(safeSearch);
+      const matchExam = e.exam?.title?.toLowerCase().includes(safeSearch);
       return matchName || matchExam;
     }
 
@@ -200,8 +204,18 @@ export const AdminSuspiciousPage: React.FC = () => {
               placeholder="Search by student or exam..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-10 pr-3.5 py-1.5 text-xs focus:outline-none focus:border-brand-500"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-10 pr-8 py-1.5 text-xs focus:outline-none focus:border-brand-500"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear event search"
+                className="absolute right-2.5 top-2 p-0.5 text-slate-400 hover:text-slate-600"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
 
           <select
@@ -233,7 +247,7 @@ export const AdminSuspiciousPage: React.FC = () => {
 
         {/* Detailed Event Timeline Table */}
         {loading ? (
-          <LoadingSpinner message="Loading monitoring records..." />
+          <TableRowsSkeleton rows={6} cols={5} />
         ) : filteredEvents.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 p-12 text-center bg-white dark:bg-slate-900">
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-500 mb-3" />

@@ -18,7 +18,7 @@ import { supabase, APP_CONFIG } from '../../lib/supabase';
 import { StatCard } from '../../components/admin/StatCard';
 import { AdminSidebar } from '../../components/admin/AdminSidebar';
 import { ExamFormModal } from '../../components/admin/ExamFormModal';
-import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { AdminOverviewSkeleton } from '../../components/common/SkeletonLoaders';
 import type { Profile, Exam, ExamResult, SuspiciousEvent } from '../../types/database';
 
 export const AdminDashboard: React.FC = () => {
@@ -109,7 +109,12 @@ export const AdminDashboard: React.FC = () => {
   }, []);
 
   if (loading) {
-    return <LoadingSpinner fullScreen message="Loading teacher dashboard..." />;
+    return (
+      <div className="flex min-h-[calc(100vh-4rem)] bg-slate-50 dark:bg-slate-950">
+        <AdminSidebar />
+        <AdminOverviewSkeleton />
+      </div>
+    );
   }
 
   // Calculate Statistics

@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { AdminSidebar } from '../../components/admin/AdminSidebar';
-import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { AnalyticsSkeleton } from '../../components/common/SkeletonLoaders';
 import type { ExamResult, Exam, Profile } from '../../types/database';
 
 export const AdminAnalyticsPage: React.FC = () => {
@@ -44,7 +44,14 @@ export const AdminAnalyticsPage: React.FC = () => {
   }, []);
 
   if (loading) {
-    return <LoadingSpinner fullScreen message="Analyzing institutional test data..." />;
+    return (
+      <div className="flex min-h-[calc(100vh-4rem)] bg-slate-50 dark:bg-slate-950">
+        <AdminSidebar />
+        <div className="flex-1 overflow-y-auto">
+          <AnalyticsSkeleton />
+        </div>
+      </div>
+    );
   }
 
   // Calculations
