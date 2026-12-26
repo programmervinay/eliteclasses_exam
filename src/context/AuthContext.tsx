@@ -244,7 +244,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const resetPassword = async (email: string) => {
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      const normalizedEmail = email.trim().toLowerCase();
+      if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        return { error: new Error('Please enter a valid email address.') };
+      }
+
+      // Check whether this email is registered (and not terminated/blocked) before sending OTP
+      const { data: emailExists, error: checkError } = await supabase.rpc('check_email_exists', {
+        p_email: normalizedEmail,
+      });
+      if (checkError) {
+        console.warn('Email existence check warning:', checkError.message);
+      } else if (!emailExists) {
+        return { error: new Error('User not found') };
+      }
+
+      const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
         redirectTo: `${window.location.origin}/reset-password`,
       });
       if (error) throw error;
