@@ -26,7 +26,10 @@ export default async function handler(req, res) {
         for (const cls of classesToClear) keys.push(`elite:leaderboard:${cls}`);
       } else if (scope === 'exams') {
         for (const cls of classesToClear) {
-          if (cls !== 'all') keys.push(`elite:exams:${cls}`);
+          if (cls !== 'all') {
+            keys.push(`elite:exams:v2:${cls}`);
+            keys.push(`elite:exams:${cls}`);
+          }
         }
       } else if (scope === 'push') {
         for (const cls of classesToClear) keys.push(`elite:push_subs:${cls}`);

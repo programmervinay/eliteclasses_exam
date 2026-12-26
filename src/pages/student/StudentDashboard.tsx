@@ -60,21 +60,34 @@ export const StudentDashboard: React.FC = () => {
           refreshProfile().catch(() => {});
         }
 
-        // 1. Fetch exams & subjects for student's class via Redis cache (with Supabase fallback)
+        // 1. Fetch exams & subjects for student's class via authenticated Redis cache (with direct Supabase fallback)
         const safeClass = sanitizeClassFilter(studentClass, '10th');
         let loadedFromCache = false;
-        try {
-          const cacheRes = await fetch(`/api/cache/exams?class=${encodeURIComponent(safeClass)}`);
-          if (cacheRes.ok) {
-            const cachedPayload = await cacheRes.json();
-            if (Array.isArray(cachedPayload?.exams)) {
-              setExams(cachedPayload.exams as Exam[]);
-              setSubjects((cachedPayload.subjects || []) as Subject[]);
-              loadedFromCache = true;
+        const { data: sessionData } = await supabase.auth.getSession();
+        const accessToken = sessionData.session?.access_token;
+        if (accessToken) {
+          try {
+            const cacheRes = await fetch(`/api/cache/exams?class=${encodeURIComponent(safeClass)}`, {
+              headers: {
+                Authorization: `Bearer ${accessToken}`,
+              },
+            });
+            if (cacheRes.ok) {
+              const cachedPayload = await cacheRes.json();
+              if (
+                Array.isArray(cachedPayload?.exams) &&
+                cachedPayload.exams.length > 0 &&
+                Array.isArray(cachedPayload?.subjects) &&
+                cachedPayload.subjects.length > 0
+              ) {
+                setExams(cachedPayload.exams as Exam[]);
+                setSubjects(cachedPayload.subjects as Subject[]);
+                loadedFromCache = true;
+              }
             }
+          } catch {
+            // Fallback to direct Supabase query below
           }
-        } catch {
-          // Fallback to direct Supabase query below
         }
 
         if (!loadedFromCache) {
