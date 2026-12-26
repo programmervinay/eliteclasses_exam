@@ -1,7 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  BadgeCheck,
   ArrowRight,
   Zap,
   ShieldCheck,
@@ -9,349 +8,554 @@ import {
   Trophy,
   Clock,
   MessageSquare,
+  Plus,
+  Minus,
+  GraduationCap,
   CheckCircle2,
+  BookOpen,
 } from 'lucide-react';
-import { APP_CONFIG } from '../lib/supabase';
+import { APP_CONFIG, supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+
+interface PlatformStats {
+  students: number;
+  exams: number;
+  questions: number;
+  attempts: number;
+}
+
+const DEFAULT_STATS: PlatformStats = {
+  students: 10,
+  exams: 16,
+  questions: 270,
+  attempts: 23,
+};
+
+const FAQ_ITEMS = [
+  {
+    q: 'Is Elite_Classes completely free for students?',
+    a: 'Yes. Registration, scheduled exams, daily practice bites, analytics, leaderboard rankings, and WhatsApp scorecards are 100% free with zero hidden charges.',
+  },
+  {
+    q: 'Which classes and subjects are supported?',
+    a: 'Dedicated examinations are available for Classes 4th through 10th covering Mathematics, Science, Social Science, English, Hindi, and Computer.',
+  },
+  {
+    q: 'How does proctored anti-cheat monitoring work?',
+    a: 'Active exam sessions enforce fullscreen focus, detect tab switches and window blurs, overlay dynamic student watermarking, and record events directly on the teacher portal.',
+  },
+  {
+    q: 'What if a student forgets their password?',
+    a: 'Tap "Forgot Password?" on the login screen, enter your registered email, and verify the 6-digit OTP sent to your inbox to create a new password directly inside the app.',
+  },
+  {
+    q: 'Can scorecards be shared with parents and teachers?',
+    a: 'Immediately after submission, students receive a detailed breakdown with teacher explanations and a one-click button to send their verified scorecard via WhatsApp.',
+  },
+];
+
+const SUBJECT_STRIP = [
+  'Mathematics',
+  'Science',
+  'English',
+  'Social Science',
+  'Hindi',
+  'Computer',
+];
 
 export const HomePage: React.FC = () => {
   const { user, isAdmin } = useAuth();
+  const [stats, setStats] = useState<PlatformStats>(DEFAULT_STATS);
+  const [openFaq, setOpenFaq] = useState<number>(0);
 
   const whatsappUrl = `https://wa.me/91${APP_CONFIG.adminWhatsApp}?text=${encodeURIComponent(
     `Hello Sir ${APP_CONFIG.creator.split(' ')[0]}, I am interested in ${APP_CONFIG.name} batches.`
   )}`;
 
+  // Lightly refresh student count from public profiles without blocking initial render
+  useEffect(() => {
+    let active = true;
+    const loadStudentCount = async () => {
+      try {
+        const { count } = await supabase
+          .from('profiles')
+          .select('id', { count: 'exact', head: true })
+          .eq('role', 'student');
+        if (active && typeof count === 'number' && count > 0) {
+          setStats((prev) => ({ ...prev, students: count }));
+        }
+      } catch {
+        // Keep initial verified fallback stats
+      }
+    };
+    loadStudentCount();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const primaryCtaTo = user ? (isAdmin ? '/admin' : '/dashboard') : '/register';
+  const primaryCtaLabel = user
+    ? isAdmin
+      ? 'Open Teacher Portal'
+      : 'Open Student Portal'
+    : 'Register as Student';
+
   return (
-    <div className="flex flex-col bg-[#F8F9FF] text-[#0B1C30] dark:bg-[#031427] dark:text-[#D3E4FE]">
-      {/* Portfolio-Style Split Hero Section */}
-      <section className="bg-white dark:bg-[#0B1C30] border-b border-[#E1BFBB]/80 dark:border-[#26364A] px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16">
-        <div className="mx-auto max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Left Editorial Column (7 cols) */}
-          <div className="lg:col-span-7 flex flex-col items-start text-left gap-5 sm:gap-6">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEDAD6]/80 dark:bg-[#59413E]/60 text-[#760009] dark:text-[#FFB4AC] text-xs font-semibold">
-              <BadgeCheck className="h-4 w-4 shrink-0" />
-              <span>Creator &amp; Lead Educator · {APP_CONFIG.creator}</span>
-            </span>
-
-            <div className="flex flex-col items-start gap-3">
-              <h1 className="font-headline text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-tight leading-[1.15] text-[#0B1C30] dark:text-white text-balance">
-                Academic Excellence with{' '}
-                <span className="text-[#760009] dark:text-[#FFB4AC]">{APP_CONFIG.name}</span>
-              </h1>
-              <p className="text-sm sm:text-[15px] leading-relaxed text-[#59413E] dark:text-[#D3E4FE]/80 max-w-2xl">
-                Official online examination and assessment portal for Classes 4th to 10th—featuring
-                timed tests, proctored anti-cheat monitoring, dynamic student watermarking, and
-                instant WhatsApp scorecards.
-              </p>
+    <div className="flex flex-col bg-[#F4F2EE] text-[#141413] dark:bg-[#0D0D0C] dark:text-[#F4F2EE] transition-colors">
+      {/* 1. Asymmetric Editorial Hero Section */}
+      <section className="relative overflow-hidden bg-[#F4F2EE] dark:bg-[#0D0D0C]">
+        <div className="mx-auto max-w-[1440px] grid grid-cols-1 lg:grid-cols-12 items-stretch min-h-[540px] lg:min-h-[600px]">
+          {/* Left Editorial Copy */}
+          <div className="lg:col-span-6 flex flex-col justify-center px-5 sm:px-10 lg:px-16 py-12 sm:py-16 lg:py-20 z-10">
+            <div className="inline-flex items-center gap-2 self-start mb-6 px-3 py-1 rounded-full border border-[#D8D4CC] dark:border-[#2C2B28] bg-[#FAF9F6] dark:bg-[#171715] text-[11px] font-semibold tracking-wide text-[#57534E] dark:text-[#C8C3B8]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#760009] dark:bg-[#FF8A80]" />
+              <span>Classes 4th to 10th · {APP_CONFIG.creator}</span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1 w-full sm:w-auto">
-              {user ? (
-                <Link
-                  to={isAdmin ? '/admin' : '/dashboard'}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#760009] hover:bg-[#991B1B] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors"
-                >
-                  <span>Go to {isAdmin ? 'Teacher Portal' : 'Student Dashboard'}</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              ) : (
-                <>
-                  <Link
-                    to="/register"
-                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#760009] hover:bg-[#991B1B] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors w-full sm:w-auto"
-                  >
-                    <span>Student Registration</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                  <Link
-                    to="/login"
-                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-white dark:bg-[#102034] text-[#0B1C30] dark:text-[#D3E4FE] border border-[#E1BFBB] dark:border-[#26364A] hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F] px-6 py-3 text-sm font-semibold shadow-sm transition-colors w-full sm:w-auto"
-                  >
-                    <span>Student / Teacher Sign In</span>
-                  </Link>
-                </>
-              )}
+            <h1 className="font-headline text-[40px] sm:text-[54px] lg:text-[62px] font-bold tracking-[-0.035em] leading-[1.03] text-[#141413] dark:text-[#FAF9F6] text-balance max-w-xl">
+              Better results for ambitious students
+            </h1>
+
+            <p className="mt-5 text-[15px] sm:text-[16px] leading-[1.6] text-[#5C5852] dark:text-[#B4AFA6] max-w-md">
+              We run structured online examinations, daily practice bites, and proctored assessments
+              designed to turn everyday preparation into real academic confidence.
+            </p>
+
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link
+                to={primaryCtaTo}
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#141413] hover:bg-[#2B2A28] dark:bg-[#F4F2EE] dark:hover:bg-white text-[#FAF9F6] dark:text-[#141413] px-7 py-3.5 text-sm font-semibold transition-all shadow-sm"
+              >
+                <span>{primaryCtaLabel}</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                to={user ? '/leaderboard' : '/login'}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#C9C4BA] dark:border-[#34332F] bg-transparent hover:bg-[#EAE7E0] dark:hover:bg-[#1B1B18] text-[#141413] dark:text-[#F4F2EE] px-7 py-3.5 text-sm font-semibold transition-colors"
+              >
+                <span>{user ? 'View Leaderboard' : 'Sign In'}</span>
+              </Link>
             </div>
 
-            {/* 4 Key Trust Pillars */}
-            <div className="w-full pt-6 mt-2 border-t border-[#E1BFBB]/80 dark:border-[#26364A] grid grid-cols-2 sm:grid-cols-4 gap-5">
-              <div className="flex flex-col items-start gap-1">
-                <span className="font-mono text-xl sm:text-2xl font-bold tracking-tight tabular-nums text-[#760009] dark:text-[#FFB4AC]">
-                  4th–10th
-                </span>
-                <span className="text-xs text-[#59413E] dark:text-[#D3E4FE]/70">
-                  Dedicated Classes
-                </span>
-              </div>
-              <div className="flex flex-col items-start gap-1">
-                <span className="font-mono text-xl sm:text-2xl font-bold tracking-tight tabular-nums text-[#15803D] dark:text-emerald-400">
-                  100% Free
-                </span>
-                <span className="text-xs text-[#59413E] dark:text-[#D3E4FE]/70">
-                  Zero-Cost Access
-                </span>
-              </div>
-              <div className="flex flex-col items-start gap-1">
-                <span className="font-mono text-xl sm:text-2xl font-bold tracking-tight text-[#006399] dark:text-[#94CCFF]">
-                  Secure RLS
-                </span>
-                <span className="text-xs text-[#59413E] dark:text-[#D3E4FE]/70">
-                  Hidden Answer Keys
-                </span>
-              </div>
-              <div className="flex flex-col items-start gap-1">
-                <span className="font-mono text-xl sm:text-2xl font-bold tracking-tight text-[#0B1C30] dark:text-white">
-                  WhatsApp
-                </span>
-                <span className="text-xs text-[#59413E] dark:text-[#D3E4FE]/70">
-                  1-Click Scorecards
-                </span>
-              </div>
+            {/* Quiet Editorial Subject Strip */}
+            <div className="mt-12 pt-6 border-t border-[#DFDCD5] dark:border-[#242421] flex flex-wrap items-center gap-x-6 gap-y-2 text-[12px] font-semibold tracking-[0.08em] uppercase text-[#8A857C] dark:text-[#78746D]">
+              {SUBJECT_STRIP.map((subject) => (
+                <span key={subject}>{subject}</span>
+              ))}
             </div>
           </div>
 
-          {/* Right Portfolio Portrait Column (5 cols) */}
-          <div className="lg:col-span-5 flex flex-col items-center lg:items-end">
-            <div className="relative w-full max-w-[340px] sm:max-w-[370px]">
-              <div className="relative p-2">
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-[#FEDAD6]/90 dark:bg-[#59413E]/60 -rotate-3 transition-transform"
-                  style={{ borderRadius: '44% 56% 62% 38% / 54% 40% 60% 46%' }}
-                />
-                <div
-                  className="relative aspect-[4/5] w-full overflow-hidden bg-[#EFF4FF] dark:bg-[#102034] shadow-lg ring-4 ring-white dark:ring-[#0B1C30]"
-                  style={{ borderRadius: '62% 38% 46% 54% / 52% 42% 58% 48%' }}
-                >
-                  <img
-                    src="/images/vinay-prajapati.jpg?v=2"
-                    alt={`${APP_CONFIG.creator}, Creator and Lead Educator of ${APP_CONFIG.name}`}
-                    width={860}
-                    height={1147}
-                    decoding="async"
-                    className="h-full w-full object-cover object-center"
-                  />
-                </div>
-              </div>
-
-              <div className="mt-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#EFF4FF] dark:bg-[#102034] border border-[#E1BFBB]/80 dark:border-[#26364A] shadow-sm">
-                <div className="flex flex-col min-w-0">
-                  <span className="font-headline text-sm sm:text-base font-bold text-[#0B1C30] dark:text-white truncate">
-                    {APP_CONFIG.creator}
-                  </span>
-                  <span className="text-xs text-[#59413E] dark:text-[#D3E4FE]/75">
-                    Founder &amp; Lead Educator
-                  </span>
-                </div>
-                <span className="px-2.5 py-1 rounded-full bg-[#FEDAD6] dark:bg-[#59413E]/70 text-[#760009] dark:text-[#FFB4AC] text-[11px] font-semibold shrink-0">
-                  Classes 4th–10th
-                </span>
-              </div>
+          {/* Right Sculpted Full-Height Portrait */}
+          <div className="lg:col-span-6 relative min-h-[380px] sm:min-h-[460px] lg:min-h-full overflow-hidden">
+            {/* Soft organic curve sweeping cleanly across the left edge of the portrait on desktop */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 120 600"
+              preserveAspectRatio="none"
+              className="hidden lg:block pointer-events-none absolute inset-y-0 left-[-1px] h-full w-24 xl:w-28 z-10 text-[#F4F2EE] dark:text-[#0D0D0C]"
+            >
+              <path
+                d="M0,0 L72,0 C14,190 128,360 18,600 L0,600 Z"
+                fill="currentColor"
+              />
+            </svg>
+            <img
+              src="/images/vinay-prajapati.jpg?v=2"
+              alt={`${APP_CONFIG.creator}, Founder and Lead Educator of ${APP_CONFIG.name}`}
+              width={860}
+              height={1147}
+              decoding="async"
+              className="h-full w-full object-cover object-[50%_28%]"
+            />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#141413]/45 to-transparent lg:from-[#141413]/30" />
+            {/* Discreet Founder Tag */}
+            <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20 rounded-full bg-[#141413]/75 backdrop-blur-md border border-white/15 px-4 py-1.5 text-white text-xs font-medium flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              <span>{APP_CONFIG.creator} · Founder</span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* What We Provide Showcase */}
+      {/* 2. Signature Matte Dark KPI Strip (Real Platform Numbers) */}
+      <section className="w-full bg-[#141413] text-[#FAF9F6] border-y border-[#262522]">
+        <div className="mx-auto max-w-[1440px] grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#2C2B28]">
+          <div className="px-6 sm:px-10 py-8 sm:py-10 flex flex-col items-center text-center">
+            <span className="font-headline text-3xl sm:text-[42px] font-semibold tracking-tight tabular-nums leading-none">
+              {stats.exams}+
+            </span>
+            <span className="mt-2.5 text-xs tracking-wide text-[#A6A199]">
+              Published exams
+            </span>
+          </div>
+
+          <div className="px-6 sm:px-10 py-8 sm:py-10 flex flex-col items-center text-center border-l border-[#2C2B28] lg:border-l-0">
+            <span className="font-headline text-3xl sm:text-[42px] font-semibold tracking-tight tabular-nums leading-none">
+              4th–10th
+            </span>
+            <span className="mt-2.5 text-xs tracking-wide text-[#A6A199]">
+              Dedicated standards
+            </span>
+          </div>
+
+          <div className="px-6 sm:px-10 py-8 sm:py-10 flex flex-col items-center text-center">
+            <span className="font-headline text-3xl sm:text-[42px] font-semibold tracking-tight tabular-nums leading-none">
+              {stats.questions}+
+            </span>
+            <span className="mt-2.5 text-xs tracking-wide text-[#A6A199]">
+              Curated questions
+            </span>
+          </div>
+
+          <div className="px-6 sm:px-10 py-8 sm:py-10 flex flex-col items-center text-center border-l border-[#2C2B28] lg:border-l-0">
+            <span className="font-headline text-3xl sm:text-[42px] font-semibold tracking-tight tabular-nums leading-none">
+              100%
+            </span>
+            <span className="mt-2.5 text-xs tracking-wide text-[#A6A199]">
+              Free student access
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Editorial Showcase ("Turning practice into real outcomes") */}
+      <section className="mx-auto max-w-[1440px] w-full px-5 sm:px-10 lg:px-16 py-16 sm:py-24">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12">
+          <h2 className="font-headline text-3xl sm:text-[42px] font-semibold tracking-[-0.03em] leading-[1.08] text-[#141413] dark:text-[#FAF9F6] max-w-md">
+            Turning practice into real outcomes
+          </h2>
+          <div className="flex flex-col items-start gap-3 max-w-sm">
+            <p className="text-sm leading-relaxed text-[#5C5852] dark:text-[#B4AFA6]">
+              We combine structured testing, calm distraction-free design, and instant teacher
+              feedback so every student knows exactly where to improve.
+            </p>
+            <Link
+              to={primaryCtaTo}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#141413] dark:text-[#FAF9F6] hover:opacity-70 transition-opacity"
+            >
+              <span>Explore examination portal</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Showcase Card 1 — Editorial Workspace Photo */}
+          <Link
+            to={primaryCtaTo}
+            className="group relative aspect-[16/10] w-full overflow-hidden rounded-[22px] bg-[#141413] shadow-sm"
+          >
+            <img
+              src="/images/editorial-workspace.jpg"
+              alt="Elite_Classes distraction-free examination workspace and analytics"
+              width={1280}
+              height={714}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0D0D0C]/85 via-[#0D0D0C]/20 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 flex items-end justify-between gap-4">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#D8D4CC] mb-1.5">
+                  Daily Bites &amp; Major Tests
+                </p>
+                <h3 className="font-headline text-xl sm:text-2xl font-semibold text-white tracking-tight">
+                  A focused portal built for real exams
+                </h3>
+              </div>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition-transform group-hover:translate-x-0.5">
+                <ArrowRight className="h-4 w-4" />
+              </span>
+            </div>
+          </Link>
+
+          {/* Showcase Card 2 — Atmospheric Charcoal Scorecard Visual */}
+          <Link
+            to={user ? '/leaderboard' : '/register'}
+            className="group relative aspect-[16/10] w-full overflow-hidden rounded-[22px] bg-[#141413] shadow-sm flex flex-col justify-between p-6 sm:p-8"
+          >
+            {/* Warm ambient horizon lighting */}
+            <div className="pointer-events-none absolute -top-24 -right-20 h-72 w-72 rounded-full bg-[#B45309]/25 blur-3xl transition-transform duration-700 group-hover:scale-110" />
+            <div className="pointer-events-none absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-[#760009]/35 blur-3xl" />
+            <div
+              className="pointer-events-none absolute inset-0 opacity-[0.06]"
+              style={{
+                backgroundImage:
+                  'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)',
+                backgroundSize: '42px 42px',
+              }}
+            />
+
+            {/* Minimal glass scorecard preview */}
+            <div className="relative z-10 max-w-sm rounded-2xl border border-white/12 bg-white/[0.06] backdrop-blur-md p-4 sm:p-5 text-white">
+              <div className="flex items-center justify-between text-[11px] text-[#C8C3B8] mb-3">
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>Proctored Result</span>
+                </span>
+                <span className="font-mono text-emerald-300 font-semibold">VERIFIED</span>
+              </div>
+              <div className="flex items-baseline justify-between gap-4 mb-3">
+                <div>
+                  <p className="font-headline text-sm font-semibold">Performance Scorecard</p>
+                  <p className="text-[11px] text-[#A6A199]">Instant XP &amp; WhatsApp Share</p>
+                </div>
+                <span className="font-mono text-2xl font-bold tabular-nums text-white">+50 XP</span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                <div className="h-full w-4/5 rounded-full bg-gradient-to-r from-[#F5B700] to-[#34D399]" />
+              </div>
+            </div>
+
+            <div className="relative z-10 flex items-end justify-between gap-4 pt-6">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C8C3B8] mb-1.5">
+                  Integrity &amp; Transparency
+                </p>
+                <h3 className="font-headline text-xl sm:text-2xl font-semibold text-white tracking-tight">
+                  Verified scorecards delivered in one click
+                </h3>
+              </div>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition-transform group-hover:translate-x-0.5">
+                <ArrowRight className="h-4 w-4" />
+              </span>
+            </div>
+          </Link>
+        </div>
+      </section>
+
+      {/* 4. Minimalist 4-Card "What We Provide" Row */}
       <section
         id="what-we-provide"
-        className="mx-auto max-w-7xl w-full px-4 sm:px-6 lg:px-8 py-12 sm:py-16 flex flex-col gap-8"
+        className="mx-auto max-w-[1440px] w-full px-5 sm:px-10 lg:px-16 pb-16 sm:pb-24"
       >
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="flex flex-col gap-1.5 max-w-2xl">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#006399] dark:text-[#94CCFF]">
-              What We Provide
-            </span>
-            <h2 className="font-headline text-2xl sm:text-[28px] font-bold tracking-tight text-[#0B1C30] dark:text-white">
-              Everything Students Need for Exam Mastery
-            </h2>
-          </div>
-          <p className="text-sm text-[#59413E] dark:text-[#D3E4FE]/75 max-w-md leading-relaxed">
-            Structured academic testing, concept clarity, and transparent progress tracking designed
-            for school excellence.
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+          <h2 className="font-headline text-3xl sm:text-[38px] font-semibold tracking-[-0.03em] text-[#141413] dark:text-[#FAF9F6]">
+            What we provide
+          </h2>
+          <p className="text-sm text-[#5C5852] dark:text-[#B4AFA6] max-w-sm leading-relaxed">
+            End-to-end academic testing designed to build consistency, speed, and exam confidence.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-          <article className="p-6 rounded-xl bg-white dark:bg-[#102034] border border-[#E1BFBB]/80 dark:border-[#26364A] shadow-sm flex flex-col gap-4">
-            <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#FEDAD6] dark:bg-[#59413E]/70 text-[#760009] dark:text-[#FFB4AC] shrink-0">
-              <Zap className="h-5 w-5" />
-            </span>
-            <div className="flex flex-col gap-1.5">
-              <h3 className="font-headline text-base font-semibold text-[#0B1C30] dark:text-white">
-                Daily Bites &amp; Major Exams
-              </h3>
-              <p className="text-xs leading-relaxed text-[#59413E] dark:text-[#D3E4FE]/75">
-                Short daily practice sets alongside full-syllabus timed board simulations.
-              </p>
-            </div>
-          </article>
-
-          <article className="p-6 rounded-xl bg-white dark:bg-[#102034] border border-[#E1BFBB]/80 dark:border-[#26364A] shadow-sm flex flex-col gap-4">
-            <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#E5EEFF] dark:bg-[#1B2B3F] text-[#006399] dark:text-[#94CCFF] shrink-0">
-              <ShieldCheck className="h-5 w-5" />
-            </span>
-            <div className="flex flex-col gap-1.5">
-              <h3 className="font-headline text-base font-semibold text-[#0B1C30] dark:text-white">
-                Proctored Anti-Cheat Tests
-              </h3>
-              <p className="text-xs leading-relaxed text-[#59413E] dark:text-[#D3E4FE]/75">
-                Tab-switch alerts, window blur detection, and dynamic student watermarking.
-              </p>
-            </div>
-          </article>
-
-          <article className="p-6 rounded-xl bg-white dark:bg-[#102034] border border-[#E1BFBB]/80 dark:border-[#26364A] shadow-sm flex flex-col gap-4">
-            <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#DCFCE7] dark:bg-emerald-950/70 text-[#14532D] dark:text-emerald-300 shrink-0">
-              <BarChart3 className="h-5 w-5" />
-            </span>
-            <div className="flex flex-col gap-1.5">
-              <h3 className="font-headline text-base font-semibold text-[#0B1C30] dark:text-white">
-                Subject-Wise Analytics
-              </h3>
-              <p className="text-xs leading-relaxed text-[#59413E] dark:text-[#D3E4FE]/75">
-                Instant accuracy breakdowns, detailed teacher explanations, and historical logs.
-              </p>
-            </div>
-          </article>
-
-          <article className="p-6 rounded-xl bg-white dark:bg-[#102034] border border-[#E1BFBB]/80 dark:border-[#26364A] shadow-sm flex flex-col gap-4">
-            <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#FEF3C7] dark:bg-amber-950/70 text-[#78350F] dark:text-amber-300 shrink-0">
-              <Trophy className="h-5 w-5" />
-            </span>
-            <div className="flex flex-col gap-1.5">
-              <h3 className="font-headline text-base font-semibold text-[#0B1C30] dark:text-white">
-                XP Tiers &amp; Leaderboard
-              </h3>
-              <p className="text-xs leading-relaxed text-[#59413E] dark:text-[#D3E4FE]/75">
-                Earn XP on every passed assessment and share verified scorecards via WhatsApp.
-              </p>
-            </div>
-          </article>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {[
+            {
+              icon: Zap,
+              title: 'Daily Bites',
+              desc: 'Short daily practice sets that keep core concepts sharp without burning students out.',
+            },
+            {
+              icon: Clock,
+              title: 'Timed Major Exams',
+              desc: 'Full-syllabus countdown tests with per-question timers and locked navigation modes.',
+            },
+            {
+              icon: ShieldCheck,
+              title: 'Anti-Cheat Engine',
+              desc: 'Fullscreen checks, tab-switch logs, and dynamic student watermarks on every question.',
+            },
+            {
+              icon: Trophy,
+              title: 'Analytics & XP',
+              desc: 'Subject-wise accuracy reviews, teacher explanations, and class-wise leaderboards.',
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <article
+                key={item.title}
+                className="group rounded-[18px] border border-[#DFDCD5] dark:border-[#262522] bg-[#FAF9F6] dark:bg-[#151513] p-6 sm:p-7 flex flex-col justify-between min-h-[210px] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BDB7AC] dark:hover:border-[#3D3C37] hover:shadow-sm"
+              >
+                <div className="flex items-center justify-between mb-6">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#DFDCD5] dark:border-[#2D2C28] bg-[#F4F2EE] dark:bg-[#1C1C19] text-[#141413] dark:text-[#F4F2EE]">
+                    <Icon className="h-4.5 w-4.5" strokeWidth={1.8} />
+                  </span>
+                  <span className="text-[11px] font-mono text-[#9A948A] dark:text-[#6D6962]">
+                    ●
+                  </span>
+                </div>
+                <div>
+                  <h3 className="font-headline text-lg font-semibold text-[#141413] dark:text-[#FAF9F6] tracking-tight mb-2">
+                    {item.title}
+                  </h3>
+                  <p className="text-[13px] leading-relaxed text-[#646059] dark:text-[#A6A199]">
+                    {item.desc}
+                  </p>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </section>
 
-      {/* Why Elite_Classes Leads Online Assessment */}
-      <section className="bg-[#EFF4FF] dark:bg-[#0B1C30] border-y border-[#E1BFBB]/80 dark:border-[#26364A] px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        <div className="mx-auto max-w-7xl flex flex-col gap-10">
-          <div className="flex flex-col items-center text-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#760009] dark:text-[#FFB4AC]">
-              Engineered for Integrity &amp; Precision
-            </span>
-            <h2 className="font-headline text-2xl sm:text-[28px] font-bold tracking-tight text-[#0B1C30] dark:text-white">
-              Why {APP_CONFIG.name} Leads Online Assessment
-            </h2>
+      {/* 5. 50/50 Split — Educator Story & Standards */}
+      <section
+        id="educator"
+        className="w-full bg-[#FAF9F6] dark:bg-[#121210] border-y border-[#E4E1DA] dark:border-[#23221F]"
+      >
+        <div className="mx-auto max-w-[1440px] px-5 sm:px-10 lg:px-16 py-16 sm:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+          {/* Left Studio Portrait */}
+          <div className="lg:col-span-6">
+            <div className="relative aspect-[4/3] sm:aspect-[5/4] w-full overflow-hidden rounded-[22px] bg-[#1C1C19] shadow-sm">
+              <img
+                src="/images/vinay-educator.jpg"
+                alt={`${APP_CONFIG.creator} — Lead Educator at ${APP_CONFIG.name}`}
+                width={860}
+                height={1147}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover object-[50%_18%]"
+              />
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
-            <article className="h-full bg-white dark:bg-[#102034] border border-[#E1BFBB]/80 dark:border-[#26364A] rounded-xl p-6 shadow-sm flex flex-col gap-4">
-              <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-[#FEDAD6] dark:bg-[#59413E]/70 text-[#760009] dark:text-[#FFB4AC]">
-                <ShieldCheck className="h-5 w-5" />
-              </span>
-              <h3 className="font-headline text-base font-bold text-[#0B1C30] dark:text-white">
-                Anti-Cheating Monitoring
-              </h3>
-              <p className="text-xs leading-relaxed text-[#59413E] dark:text-[#D3E4FE]/75">
-                Detects fullscreen departures, tab switches, and focus loss using the Page
-                Visibility API, logging all events to teacher dashboards.
-              </p>
-              <ul className="mt-auto flex flex-col gap-2 text-xs text-[#0B1C30] dark:text-[#D3E4FE]">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-emerald-400 shrink-0" />
-                  <span>Fullscreen enforcement</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-emerald-400 shrink-0" />
-                  <span>Tab-switching logs</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-emerald-400 shrink-0" />
-                  <span>Dynamic student watermark</span>
-                </li>
-              </ul>
-            </article>
-
-            <article className="h-full bg-white dark:bg-[#102034] border border-[#E1BFBB]/80 dark:border-[#26364A] rounded-xl p-6 shadow-sm flex flex-col gap-4">
-              <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-[#E5EEFF] dark:bg-[#1B2B3F] text-[#006399] dark:text-[#94CCFF]">
-                <Clock className="h-5 w-5" />
-              </span>
-              <h3 className="font-headline text-base font-bold text-[#0B1C30] dark:text-white">
-                Dynamic Timers &amp; Modes
-              </h3>
-              <p className="text-xs leading-relaxed text-[#59413E] dark:text-[#D3E4FE]/75">
-                Choose between per-question countdowns, whole-examination timers, or deadline-based
-                modes to simulate real exam standards.
-              </p>
-              <ul className="mt-auto flex flex-col gap-2 text-xs text-[#0B1C30] dark:text-[#D3E4FE]">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-emerald-400 shrink-0" />
-                  <span>Per-question auto-save</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-emerald-400 shrink-0" />
-                  <span>Next-only locked navigation</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-emerald-400 shrink-0" />
-                  <span>Server-side time sync</span>
-                </li>
-              </ul>
-            </article>
-
-            <article className="h-full bg-white dark:bg-[#102034] border border-[#E1BFBB]/80 dark:border-[#26364A] rounded-xl p-6 shadow-sm flex flex-col gap-4">
-              <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-[#DCFCE7] dark:bg-emerald-950/70 text-[#14532D] dark:text-emerald-300">
-                <MessageSquare className="h-5 w-5" />
-              </span>
-              <h3 className="font-headline text-base font-bold text-[#0B1C30] dark:text-white">
-                Instant WhatsApp Scorecard
-              </h3>
-              <p className="text-xs leading-relaxed text-[#59413E] dark:text-[#D3E4FE]/75">
-                Students can immediately share their verified result card directly with Teacher{' '}
-                {APP_CONFIG.creator} via WhatsApp with a single click.
-              </p>
-              <ul className="mt-auto flex flex-col gap-2 text-xs text-[#0B1C30] dark:text-[#D3E4FE]">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-emerald-400 shrink-0" />
-                  <span>Instant percentage &amp; pass/fail</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-emerald-400 shrink-0" />
-                  <span>Pre-formatted WhatsApp text</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-emerald-400 shrink-0" />
-                  <span>Secure answer key review</span>
-                </li>
-              </ul>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      {/* Direct Teacher Guidance CTA */}
-      <section className="mx-auto max-w-5xl w-full px-4 sm:px-6 lg:px-8 py-12">
-        <div className="bg-[#760009] dark:bg-[#991B1B] text-white rounded-xl p-6 sm:p-8 shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#FFAAA1]">
-              Direct Teacher Guidance
-            </span>
-            <h2 className="font-headline text-xl sm:text-2xl font-bold text-white">
-              Have questions or need batch admission?
+          {/* Right Editorial Story */}
+          <div className="lg:col-span-6 flex flex-col items-start">
+            <h2 className="font-headline text-3xl sm:text-[40px] font-semibold tracking-[-0.03em] leading-[1.08] text-[#141413] dark:text-[#FAF9F6]">
+              Teaching that builds lasting clarity
             </h2>
-            <p className="text-xs sm:text-sm text-[#FFDAD6] max-w-xl leading-relaxed">
-              Contact Teacher {APP_CONFIG.creator} directly for course enrollments, examination
-              schedules, or test feedback.
+            <p className="mt-4 text-[15px] leading-relaxed text-[#5C5852] dark:text-[#B4AFA6] max-w-lg">
+              {APP_CONFIG.name} was built by <strong className="font-semibold text-[#141413] dark:text-[#FAF9F6]">{APP_CONFIG.creator}</strong>{' '}
+              to give school students a serious, distraction-free testing environment with honest
+              scoring and direct personal mentorship.
             </p>
+
+            {/* Compact Student Batch Indicator */}
+            <div className="mt-6 flex items-center gap-3">
+              <div className="flex -space-x-2">
+                {['4', '6', '8', '10'].map((cls) => (
+                  <span
+                    key={cls}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#FAF9F6] dark:border-[#121210] bg-[#141413] dark:bg-[#2A2925] text-[10px] font-bold font-mono text-[#FAF9F6]"
+                  >
+                    {cls}
+                  </span>
+                ))}
+              </div>
+              <span className="text-xs font-medium text-[#5C5852] dark:text-[#B4AFA6]">
+                <strong className="font-semibold text-[#141413] dark:text-[#FAF9F6] tabular-nums">
+                  {stats.students}+
+                </strong>{' '}
+                active students across Classes 4th–10th
+              </span>
+            </div>
+
+            <ul className="mt-7 space-y-3 text-sm text-[#2A2926] dark:text-[#E6E2DA]">
+              <li className="flex items-center gap-3">
+                <BookOpen className="h-4 w-4 text-[#760009] dark:text-[#FF9E94] shrink-0" />
+                <span>Syllabus-aligned question banks with clear explanations</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <BarChart3 className="h-4 w-4 text-[#006399] dark:text-[#94CCFF] shrink-0" />
+                <span>Detailed performance tracking &amp; live class leaderboards</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-emerald-400 shrink-0" />
+                <span>Direct WhatsApp support for doubts &amp; batch admissions</span>
+              </li>
+            </ul>
+
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-8 inline-flex items-center justify-center gap-2 rounded-full bg-[#141413] hover:bg-[#2B2A28] dark:bg-[#F4F2EE] dark:hover:bg-white text-[#FAF9F6] dark:text-[#141413] px-7 py-3 text-sm font-semibold transition-colors shadow-sm"
+            >
+              <MessageSquare className="h-4 w-4" />
+              <span>Chat with {APP_CONFIG.creator.split(' ')[0]} Sir</span>
+            </a>
           </div>
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-white text-[#15803D] hover:bg-[#EFF4FF] text-sm font-semibold shadow-sm transition-colors shrink-0 w-full sm:w-auto"
-          >
-            <MessageSquare className="h-4 w-4" />
-            <span>Chat on WhatsApp</span>
-          </a>
+        </div>
+      </section>
+
+      {/* 6. Interactive Frequently Asked Questions Accordion */}
+      <section
+        id="faq"
+        className="mx-auto max-w-3xl w-full px-5 sm:px-8 py-16 sm:py-24"
+      >
+        <div className="text-center mb-10 sm:mb-12">
+          <h2 className="font-headline text-3xl sm:text-[40px] font-semibold tracking-[-0.03em] text-[#141413] dark:text-[#FAF9F6]">
+            Frequently asked questions
+          </h2>
+          <p className="mt-3 text-sm text-[#5C5852] dark:text-[#B4AFA6]">
+            Quick answers about classes, exams, proctoring, and account access.
+          </p>
+        </div>
+
+        <div className="space-y-3">
+          {FAQ_ITEMS.map((item, idx) => {
+            const isOpen = openFaq === idx;
+            return (
+              <div
+                key={item.q}
+                className="rounded-2xl border border-[#DFDCD5] dark:border-[#262522] bg-[#FAF9F6] dark:bg-[#151513] overflow-hidden transition-colors"
+              >
+                <button
+                  type="button"
+                  onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                  aria-expanded={isOpen}
+                  className="w-full px-5 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-4 text-left"
+                >
+                  <span className="font-headline text-sm sm:text-[15px] font-semibold text-[#141413] dark:text-[#FAF9F6]">
+                    {item.q}
+                  </span>
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D8D4CC] dark:border-[#2F2E2A] text-[#5C5852] dark:text-[#C8C3B8]">
+                    {isOpen ? <Minus className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                  </span>
+                </button>
+                {isOpen && (
+                  <div className="px-5 sm:px-6 pb-5 pt-0 text-[13px] sm:text-sm leading-relaxed text-[#5C5852] dark:text-[#B4AFA6]">
+                    {item.a}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 7. Full-Bleed Dark Editorial Closing CTA */}
+      <section className="relative overflow-hidden w-full bg-[#111110] text-white px-5 sm:px-10 py-20 sm:py-28">
+        {/* Subtle glowing dusk horizon matching the reference video */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-[-40%] mx-auto h-[420px] max-w-5xl rounded-full bg-gradient-to-r from-[#760009]/45 via-[#B45309]/40 to-[#00527F]/40 blur-3xl opacity-80" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#111110] via-transparent to-[#111110]/70" />
+
+        <div className="relative z-10 mx-auto max-w-3xl text-center flex flex-col items-center">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C8C3B8] mb-4">
+            <GraduationCap className="h-3.5 w-3.5" />
+            <span>{APP_CONFIG.name} · Classes 4th–10th</span>
+          </span>
+
+          <h2 className="font-headline text-3xl sm:text-[52px] font-semibold tracking-[-0.03em] leading-[1.06] text-white">
+            Start learning together
+          </h2>
+
+          <p className="mt-4 text-sm sm:text-[15px] text-[#B4AFA6] max-w-lg leading-relaxed">
+            Create your free student account in seconds, take scheduled tests, and track real
+            progress directly with {APP_CONFIG.creator}.
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to={primaryCtaTo}
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#FAF9F6] hover:bg-white text-[#141413] px-7 py-3.5 text-sm font-semibold transition-colors shadow-md"
+            >
+              <span>{primaryCtaLabel}</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 bg-white/5 hover:bg-white/15 backdrop-blur-sm text-white px-7 py-3.5 text-sm font-semibold transition-colors"
+            >
+              <MessageSquare className="h-4 w-4" />
+              <span>Chat on WhatsApp</span>
+            </a>
+          </div>
         </div>
       </section>
     </div>
