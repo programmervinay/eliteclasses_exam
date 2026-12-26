@@ -1,33 +1,36 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { 
-  GraduationCap, 
-  Sun, 
-  Moon, 
-  Menu, 
-  X, 
-  LogOut, 
-  User, 
-  ShieldCheck, 
-  LayoutDashboard, 
-  BookOpen, 
-  BarChart2, 
+import {
+  Sun,
+  Moon,
+  Menu,
+  X,
+  LogOut,
+  ShieldCheck,
+  LayoutDashboard,
+  BookOpen,
+  BarChart2,
   MessageSquare,
   Radio,
   Trophy,
-  Smartphone
+  Smartphone,
+  HelpCircle,
+  Award,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { usePWAInstall } from '../../context/PWAInstallContext';
 import { APP_CONFIG } from '../../lib/supabase';
 import { NotificationBell } from './NotificationBell';
+import { UserAvatar } from './UserAvatar';
+import { EditProfileModal } from '../student/EditProfileModal';
 
 export const Navbar: React.FC = () => {
   const { user, profile, isAdmin, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { isInstalled, openInstallModal } = usePWAInstall();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -38,379 +41,319 @@ export const Navbar: React.FC = () => {
 
   const isActive = (path: string) => location.pathname === path;
 
-  return (
-    <header className="sticky top-0 z-40 w-full max-w-full overflow-hidden border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90 transition-colors">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
-        
-        {/* Brand Logo */}
-        <Link to="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
-          <div className="relative flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl overflow-hidden shadow-md shadow-brand-500/20 group-hover:scale-105 transition-transform border border-brand-200/50 dark:border-brand-800/50 bg-slate-950 shrink-0">
-            <img
-              src="/icons/icon-192x192.png"
-              alt="Elite Classes Logo"
-              width={40}
-              height={40}
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
-          </div>
-          <div className="flex flex-col">
-            <span className="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-brand-600 via-indigo-600 to-blue-500 bg-clip-text text-transparent">
-              {APP_CONFIG.name}
-            </span>
-            <span className="text-[9px] sm:text-[10px] font-medium tracking-wide text-slate-500 dark:text-slate-400">
-              Powered by {APP_CONFIG.creator}
-            </span>
-          </div>
-        </Link>
+  const navLinkClass = (path: string) =>
+    `inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+      isActive(path)
+        ? 'bg-[#EFF4FF] text-[#760009] dark:bg-[#1B2B3F] dark:text-[#FFB4AC]'
+        : 'text-[#59413E] hover:bg-[#EFF4FF] hover:text-[#0B1C30] dark:text-[#D3E4FE]/75 dark:hover:bg-[#1B2B3F] dark:hover:text-[#D3E4FE]'
+    }`;
 
-        {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-1 lg:gap-2">
-          {user ? (
-            <>
-              {isAdmin ? (
-                <>
-                  <Link
-                    to="/admin"
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      isActive('/admin')
-                        ? 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300'
-                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-                    }`}
-                  >
-                    <ShieldCheck className="h-4 w-4" />
-                    Admin Panel
-                  </Link>
-                  <Link
-                    to="/admin/exams"
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      isActive('/admin/exams')
-                        ? 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300'
-                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-                    }`}
-                  >
-                    <BookOpen className="h-4 w-4" />
-                    Exams
-                  </Link>
-                  <Link
-                    to="/admin/notifications"
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      isActive('/admin/notifications')
-                        ? 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300'
-                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-                    }`}
-                  >
-                    <Radio className="h-4 w-4 text-indigo-500 animate-pulse" />
-                    Send Notifications
-                  </Link>
-                  <Link
-                    to="/admin/questions"
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      isActive('/admin/questions')
-                        ? 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300'
-                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-                    }`}
-                  >
-                    Question Bank
-                  </Link>
-                  <Link
-                    to="/admin/results"
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      isActive('/admin/results')
-                        ? 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300'
-                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-                    }`}
-                  >
-                    Results
-                  </Link>
-                </>
+  return (
+    <>
+      <header className="sticky top-0 z-40 w-full border-b border-[#E1BFBB]/80 bg-white/95 backdrop-blur-md dark:border-[#26364A] dark:bg-[#0B1C30]/95 transition-colors">
+        <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-3 px-3 sm:px-6">
+          {/* Left: Brand + Single-line Shortcuts */}
+          <div className="flex items-center gap-4 xl:gap-6 min-w-0">
+            <Link to="/" className="flex items-center gap-2.5 group shrink-0">
+              <div className="relative flex h-9 w-9 items-center justify-center rounded-lg overflow-hidden shadow-sm bg-[#760009] border border-[#E1BFBB]/60 dark:border-[#26364A] shrink-0">
+                <img
+                  src="/icons/icon-192x192.png"
+                  alt="Elite Classes Logo"
+                  width={36}
+                  height={36}
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="flex flex-col leading-tight">
+                <span className="font-headline text-[15px] sm:text-base font-bold tracking-tight text-[#0B1C30] dark:text-[#D3E4FE] whitespace-nowrap">
+                  {APP_CONFIG.name}
+                </span>
+                <span className="text-[10px] font-medium text-[#59413E] dark:text-[#E1BFBB]/75 whitespace-nowrap">
+                  Powered by {APP_CONFIG.creator}
+                </span>
+              </div>
+            </Link>
+
+            {/* Desktop Navigation (strictly single-line, no wrap) */}
+            <nav aria-label="Primary Navigation" className="hidden lg:flex items-center gap-1">
+              {user ? (
+                isAdmin ? (
+                  <>
+                    <Link to="/admin" className={navLinkClass('/admin')}>
+                      <ShieldCheck className="h-4 w-4 shrink-0" />
+                      <span>Admin Panel</span>
+                    </Link>
+                    <Link to="/admin/exams" className={navLinkClass('/admin/exams')}>
+                      <BookOpen className="h-4 w-4 shrink-0" />
+                      <span>Exams</span>
+                    </Link>
+                    <Link to="/admin/notifications" className={navLinkClass('/admin/notifications')}>
+                      <Radio className="h-4 w-4 shrink-0 text-[#006399] dark:text-[#94CCFF]" />
+                      <span>Notifications</span>
+                    </Link>
+                    <Link to="/admin/questions" className={navLinkClass('/admin/questions')}>
+                      <HelpCircle className="h-4 w-4 shrink-0" />
+                      <span>Questions</span>
+                    </Link>
+                    <Link to="/admin/results" className={navLinkClass('/admin/results')}>
+                      <Award className="h-4 w-4 shrink-0" />
+                      <span>Results</span>
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/dashboard" className={navLinkClass('/dashboard')}>
+                      <LayoutDashboard className="h-4 w-4 shrink-0" />
+                      <span>Dashboard</span>
+                    </Link>
+                    <Link to="/leaderboard" className={navLinkClass('/leaderboard')}>
+                      <Trophy className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                      <span>Leaderboard</span>
+                    </Link>
+                    <Link to="/analytics" className={navLinkClass('/analytics')}>
+                      <BarChart2 className="h-4 w-4 shrink-0" />
+                      <span>Analytics</span>
+                    </Link>
+                  </>
+                )
               ) : (
                 <>
-                  <Link
-                    to="/dashboard"
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      isActive('/dashboard')
-                        ? 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300'
-                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-                    }`}
-                  >
-                    <LayoutDashboard className="h-4 w-4" />
-                    Dashboard
+                  <Link to="/" className={navLinkClass('/')}>
+                    Home
                   </Link>
-                  <Link
-                    to="/leaderboard"
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      isActive('/leaderboard')
-                        ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 font-bold'
-                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-                    }`}
+                  <a
+                    href="#classes"
+                    className="inline-flex items-center px-2.5 py-2 rounded-lg text-xs font-semibold text-[#59413E] hover:bg-[#EFF4FF] hover:text-[#0B1C30] dark:text-[#D3E4FE]/75 dark:hover:bg-[#1B2B3F] whitespace-nowrap transition-colors"
                   >
-                    <Trophy className="h-4 w-4 text-amber-500" />
-                    Leaderboard
-                  </Link>
-                  <Link
-                    to="/analytics"
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      isActive('/analytics')
-                        ? 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300'
-                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-                    }`}
-                  >
-                    <BarChart2 className="h-4 w-4" />
-                    My Performance
-                  </Link>
+                    Classes 4th–10th
+                  </a>
                 </>
               )}
+            </nav>
+          </div>
 
-              {/* WhatsApp Teacher Help Link */}
+          {/* Right side Actions */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {user && (
               <a
                 href={`https://wa.me/91${APP_CONFIG.adminWhatsApp}?text=${encodeURIComponent('Hello Sir Vinay, I am a student on Elite_Classes and need assistance.')}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 transition-colors"
+                className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#DCFCE7] text-[#14532D] dark:bg-emerald-950/70 dark:text-emerald-300 text-xs font-semibold whitespace-nowrap hover:opacity-90 transition-opacity"
                 title="Contact Teacher on WhatsApp"
               >
-                <MessageSquare className="h-4 w-4" />
-                WhatsApp
+                <MessageSquare className="h-3.5 w-3.5" />
+                <span>WhatsApp</span>
               </a>
-            </>
-          ) : (
-            <>
-              <Link
-                to="/"
-                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  isActive('/')
-                    ? 'text-brand-600 dark:text-brand-400 font-semibold'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-                }`}
-              >
-                Home
-              </Link>
-              <a
-                href="#classes"
-                className="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white transition-colors"
-              >
-                Classes 4th–10th
-              </a>
-            </>
-          )}
-        </nav>
+            )}
 
-        {/* Right side Actions (Theme toggle + Profile/Login) */}
-        <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
-          {!isInstalled && (
-            <button
-              type="button"
-              onClick={openInstallModal}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white font-bold text-xs shadow-sm shadow-brand-500/25 transition-transform hover:scale-105 active:scale-95"
-              title="Install Elite Classes App on your smartphone"
-            >
-              <Smartphone className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Install App</span>
-            </button>
-          )}
-
-          <NotificationBell />
-
-          <button
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="rounded-lg p-1.5 sm:p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors"
-          >
-            {theme === 'dark' ? <Sun className="h-4.5 w-4.5 sm:h-5 sm:w-5" /> : <Moon className="h-4.5 w-4.5 sm:h-5 sm:w-5" />}
-          </button>
-
-          {user ? (
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <div className="hidden sm:flex flex-col text-right">
-                <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                  {profile?.full_name || user.email?.split('@')[0]}
-                </span>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-wider font-mono">
-                  {profile?.role === 'admin' ? 'Teacher / Admin' : `Class ${profile?.class || ''}`}
-                </span>
-              </div>
+            {!isInstalled && (
               <button
-                onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1.5 sm:px-3 sm:py-1.5 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
-                title="Log out"
+                type="button"
+                onClick={openInstallModal}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#006399] hover:bg-[#00527F] text-white font-semibold text-xs whitespace-nowrap shadow-sm transition-colors"
+                title="Install Elite Classes App on your smartphone"
               >
-                <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Logout</span>
+                <Smartphone className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Install App</span>
               </button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <Link
-                to="/login"
-                className="rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white"
-              >
-                Sign In
-              </Link>
-              <Link
-                to="/register"
-                className="rounded-lg bg-brand-600 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-brand-700 transition-colors"
-              >
-                Register
-              </Link>
-            </div>
-          )}
+            )}
 
-          {/* Mobile hamburger menu button */}
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-          >
-            {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-          </button>
-        </div>
-      </div>
+            <NotificationBell />
 
-      {/* Mobile Menu Dropdown */}
-      {mobileMenuOpen && (
-        <div className="md:hidden border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 pt-2 pb-4 space-y-1">
-          {!isInstalled && (
             <button
               type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                openInstallModal();
-              }}
-              className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-blue-600 text-white font-bold text-xs shadow-md shadow-brand-500/20 mb-3"
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E1BFBB]/70 dark:border-[#26364A] bg-white dark:bg-[#102034] text-[#59413E] dark:text-[#D3E4FE] hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F] transition-colors shrink-0"
             >
-              <Smartphone className="h-4 w-4" />
-              <span>📱 Install Elite Classes App</span>
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
-          )}
 
-          {user ? (
-            <>
-              <div className="py-2 border-b border-slate-100 dark:border-slate-800 mb-2">
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">{profile?.full_name}</p>
-                <p className="text-xs text-slate-500">{user.email} • {profile?.role === 'admin' ? 'Admin' : `Class ${profile?.class}`}</p>
+            {user ? (
+              <div className="flex items-center gap-2 pl-2 border-l border-[#E1BFBB]/70 dark:border-[#26364A]">
+                <button
+                  type="button"
+                  onClick={() => setIsProfileModalOpen(true)}
+                  className="hidden sm:flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F] transition-colors text-left"
+                  title="Edit profile & upload photo"
+                >
+                  <UserAvatar
+                    name={profile?.full_name || user.email}
+                    avatarUrl={profile?.avatar_url}
+                    size="sm"
+                  />
+                  <div className="hidden md:flex flex-col leading-tight max-w-[140px]">
+                    <span className="text-xs font-semibold text-[#0B1C30] dark:text-[#D3E4FE] truncate">
+                      {profile?.full_name || user.email?.split('@')[0]}
+                    </span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[#59413E] dark:text-[#E1BFBB]/75 whitespace-nowrap">
+                      {isAdmin ? 'Teacher / Admin' : `Class ${profile?.class || ''}`}
+                    </span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E1BFBB] dark:border-[#59413E] bg-white dark:bg-[#102034] h-9 px-2.5 sm:px-3 text-xs font-semibold text-[#BA1A1A] dark:text-[#FFB4AB] hover:bg-[#FFDAD6] hover:text-[#93000A] dark:hover:bg-[#93000A]/40 transition-colors whitespace-nowrap shrink-0"
+                  title="Log out"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Logout</span>
+                </button>
               </div>
-              {isAdmin ? (
-                <>
-                  <Link
-                    to="/admin"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-md text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  >
-                    Admin Dashboard
-                  </Link>
-                  <Link
-                    to="/admin/exams"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-md text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  >
-                    Manage Exams
-                  </Link>
-                  <Link
-                    to="/admin/notifications"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-md text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold"
-                  >
-                    📢 Send Notifications
-                  </Link>
-                  <Link
-                    to="/admin/questions"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-md text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  >
-                    Question Bank
-                  </Link>
-                  <Link
-                    to="/admin/students"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-md text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  >
-                    Student Accounts
-                  </Link>
-                  <Link
-                    to="/admin/results"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-md text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  >
-                    Results & Analytics
-                  </Link>
-                  <Link
-                    to="/admin/suspicious"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-md text-sm font-medium text-amber-600 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  >
-                    Suspicious Activity
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <Link
-                    to="/dashboard"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-md text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  >
-                    Student Dashboard
-                  </Link>
-                  <Link
-                    to="/leaderboard"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-md text-sm font-bold text-amber-600 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  >
-                    🏆 Student XP Leaderboard
-                  </Link>
-                  <Link
-                    to="/analytics"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-md text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  >
-                    My Performance
-                  </Link>
-                </>
-              )}
-              <a
-                href={`https://wa.me/91${APP_CONFIG.adminWhatsApp}?text=${encodeURIComponent('Hello Sir Vinay, I need help.')}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block px-3 py-2 rounded-md text-sm font-medium text-emerald-600 dark:text-emerald-400"
-              >
-                WhatsApp Teacher
-              </a>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Link
+                  to="/login"
+                  className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#0B1C30] dark:text-[#D3E4FE] hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F] whitespace-nowrap"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  to="/register"
+                  className="rounded-lg bg-[#760009] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[#991B1B] whitespace-nowrap transition-colors"
+                >
+                  Register
+                </Link>
+              </div>
+            )}
+
+            {/* Mobile hamburger menu button */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Toggle navigation menu"
+              className="lg:hidden rounded-lg p-2 text-[#59413E] hover:bg-[#EFF4FF] dark:text-[#D3E4FE] dark:hover:bg-[#1B2B3F]"
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Menu Dropdown */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden border-t border-[#E1BFBB]/70 dark:border-[#26364A] bg-white dark:bg-[#0B1C30] px-4 pt-3 pb-4 space-y-1">
+            {user && (
               <button
+                type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  handleLogout();
+                  setIsProfileModalOpen(true);
                 }}
-                className="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                className="w-full flex items-center gap-3 p-2.5 rounded-xl bg-[#EFF4FF] dark:bg-[#102034] border border-[#E1BFBB]/60 dark:border-[#26364A] mb-3 text-left"
               >
-                Logout
+                <UserAvatar
+                  name={profile?.full_name || user.email}
+                  avatarUrl={profile?.avatar_url}
+                  size="md"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-[#0B1C30] dark:text-[#D3E4FE] truncate">
+                    {profile?.full_name || user.email?.split('@')[0]}
+                  </p>
+                  <p className="text-[11px] text-[#006399] dark:text-[#94CCFF] font-semibold">
+                    {isAdmin ? 'Teacher / Admin' : `Class ${profile?.class}`} • Tap to edit photo
+                  </p>
+                </div>
               </button>
-            </>
-          ) : (
-            <>
-              <Link
-                to="/"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 rounded-md text-sm font-medium text-slate-700 dark:text-slate-200"
+            )}
+
+            {!isInstalled && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  openInstallModal();
+                }}
+                className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg bg-[#006399] text-white font-semibold text-xs mb-2"
               >
-                Home
-              </Link>
-              <Link
-                to="/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 rounded-md text-sm font-medium text-brand-600"
-              >
-                Sign In
-              </Link>
-              <Link
-                to="/register"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 rounded-md text-sm font-medium text-indigo-600"
-              >
-                Create Account
-              </Link>
-            </>
-          )}
-        </div>
-      )}
-    </header>
+                <Smartphone className="h-4 w-4" />
+                <span>Install Elite Classes App</span>
+              </button>
+            )}
+
+            {user ? (
+              <>
+                {isAdmin ? (
+                  <>
+                    <Link to="/admin" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-medium text-[#0B1C30] dark:text-[#D3E4FE] hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F]">
+                      Admin Dashboard
+                    </Link>
+                    <Link to="/admin/exams" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-medium text-[#0B1C30] dark:text-[#D3E4FE] hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F]">
+                      Manage Exams
+                    </Link>
+                    <Link to="/admin/notifications" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-[#006399] dark:text-[#94CCFF] hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F]">
+                      Send Notifications
+                    </Link>
+                    <Link to="/admin/questions" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-medium text-[#0B1C30] dark:text-[#D3E4FE] hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F]">
+                      Question Bank
+                    </Link>
+                    <Link to="/admin/students" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-medium text-[#0B1C30] dark:text-[#D3E4FE] hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F]">
+                      Student Accounts
+                    </Link>
+                    <Link to="/admin/results" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-medium text-[#0B1C30] dark:text-[#D3E4FE] hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F]">
+                      Results &amp; Scores
+                    </Link>
+                    <Link to="/admin/suspicious" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-medium text-[#B45309] dark:text-amber-400 hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F]">
+                      Suspicious Activity
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/dashboard" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-medium text-[#0B1C30] dark:text-[#D3E4FE] hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F]">
+                      Student Dashboard
+                    </Link>
+                    <Link to="/leaderboard" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-amber-700 dark:text-amber-400 hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F]">
+                      Student XP Leaderboard
+                    </Link>
+                    <Link to="/analytics" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-medium text-[#0B1C30] dark:text-[#D3E4FE] hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F]">
+                      My Performance
+                    </Link>
+                  </>
+                )}
+                <a
+                  href={`https://wa.me/91${APP_CONFIG.adminWhatsApp}?text=${encodeURIComponent('Hello Sir Vinay, I need help.')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block px-3 py-2 rounded-lg text-sm font-semibold text-[#15803D] dark:text-emerald-400"
+                >
+                  WhatsApp Teacher
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    handleLogout();
+                  }}
+                  className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-[#BA1A1A] dark:text-[#FFB4AB] hover:bg-[#FFDAD6] dark:hover:bg-[#93000A]/30"
+                >
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-medium text-[#0B1C30] dark:text-[#D3E4FE]">
+                  Home
+                </Link>
+                <Link to="/login" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-[#760009] dark:text-[#FFB4AC]">
+                  Sign In
+                </Link>
+                <Link to="/register" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-[#006399] dark:text-[#94CCFF]">
+                  Create Account
+                </Link>
+              </>
+            )}
+          </div>
+        )}
+      </header>
+
+      <EditProfileModal
+        isOpen={isProfileModalOpen}
+        onClose={() => setIsProfileModalOpen(false)}
+      />
+    </>
   );
 };

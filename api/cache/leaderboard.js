@@ -36,7 +36,7 @@ export default async function handler(req, res) {
 
     let query = supabase
       .from('profiles')
-      .select('id, full_name, class, school_name, xp_points, role, is_blocked')
+      .select('id, full_name, class, school_name, xp_points, role, is_blocked, avatar_url')
       .eq('role', 'student')
       .order('xp_points', { ascending: false });
 

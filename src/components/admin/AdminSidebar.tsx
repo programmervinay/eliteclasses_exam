@@ -1,29 +1,54 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { 
-  LayoutDashboard, 
-  BookOpen, 
-  HelpCircle, 
-  Users, 
-  Award, 
-  ShieldAlert, 
-  BarChart3, 
+import {
+  LayoutDashboard,
+  BookOpen,
+  HelpCircle,
+  Users,
+  Award,
+  ShieldAlert,
+  BarChart3,
   ArrowLeft,
-  GraduationCap,
   Radio,
   PanelLeft,
-  X
+  X,
 } from 'lucide-react';
-import { APP_CONFIG } from '../../lib/supabase';
+import { supabase } from '../../lib/supabase';
 
 interface AdminSidebarProps {
   isOpen?: boolean;
   onClose?: () => void;
+  suspiciousCount?: number;
 }
 
-export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) => {
+let cachedAlertCount: number | null = null;
+
+export const AdminSidebar: React.FC<AdminSidebarProps> = ({
+  isOpen,
+  onClose,
+  suspiciousCount,
+}) => {
   const location = useLocation();
   const [internalOpen, setInternalOpen] = useState(false);
+  const [alertBadge, setAlertBadge] = useState<number>(suspiciousCount ?? cachedAlertCount ?? 0);
+
+  useEffect(() => {
+    if (typeof suspiciousCount === 'number') {
+      cachedAlertCount = suspiciousCount;
+      setAlertBadge(suspiciousCount);
+      return;
+    }
+    if (cachedAlertCount !== null) return;
+    supabase
+      .from('suspicious_events')
+      .select('id', { count: 'exact', head: true })
+      .then(({ count }) => {
+        if (typeof count === 'number') {
+          cachedAlertCount = count;
+          setAlertBadge(count);
+        }
+      });
+  }, [suspiciousCount]);
 
   const drawerOpen = isOpen !== undefined ? isOpen : internalOpen;
   const closeDrawer = () => {
@@ -38,28 +63,28 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
     { name: 'Question Bank', path: '/admin/questions', icon: HelpCircle },
     { name: 'Student Accounts', path: '/admin/students', icon: Users },
     { name: 'Results & Scores', path: '/admin/results', icon: Award },
-    { name: 'Suspicious Activity', path: '/admin/suspicious', icon: ShieldAlert },
+    {
+      name: 'Suspicious Activity',
+      path: '/admin/suspicious',
+      icon: ShieldAlert,
+      badge: alertBadge > 0 ? alertBadge : undefined,
+    },
     { name: 'Performance Analytics', path: '/admin/analytics', icon: BarChart3 },
   ];
 
   const content = (
-    <aside className="w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between h-full p-4">
-      <div>
-        <div className="flex items-center gap-2.5 px-3 py-3 mb-6 border-b border-slate-100 dark:border-slate-800">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white shadow-md shadow-brand-500/20">
-            <GraduationCap className="h-5 w-5" />
-          </div>
-          <div>
-            <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
-              {APP_CONFIG.name}
-            </h2>
-            <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
-              Teacher Portal
-            </p>
-          </div>
+    <aside className="w-60 shrink-0 border-r border-[#E1BFBB]/80 dark:border-[#26364A] bg-white dark:bg-[#0B1C30] flex flex-col justify-between h-full p-4">
+      <div className="space-y-4">
+        <div className="px-3 py-2.5 rounded-lg bg-[#EFF4FF] dark:bg-[#102034] border border-[#E1BFBB]/70 dark:border-[#26364A]">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#760009] dark:text-[#FFB4AC]">
+            Teacher Portal
+          </p>
+          <p className="text-[11px] text-[#59413E] dark:text-[#E1BFBB]/75">
+            Classes 4th to 10th
+          </p>
         </div>
 
-        <nav className="space-y-1">
+        <nav aria-label="Teacher Portal Navigation" className="space-y-1">
           {navLinks.map((item) => {
             const Icon = item.icon;
             const active = location.pathname === item.path;
@@ -69,25 +94,42 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
                 key={item.path}
                 to={item.path}
                 onClick={closeDrawer}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-xs font-semibold transition-colors ${
                   active
-                    ? 'bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#760009] text-white dark:bg-[#991B1B] shadow-sm'
+                    : 'text-[#59413E] dark:text-[#D3E4FE]/80 hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F] hover:text-[#0B1C30] dark:hover:text-white'
                 }`}
               >
-                <Icon className={`h-4 w-4 ${active ? 'text-brand-600 dark:text-brand-400' : 'text-slate-400'}`} />
-                <span>{item.name}</span>
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${
+                      active ? 'text-white' : 'text-[#59413E]/70 dark:text-[#94CCFF]/70'
+                    }`}
+                  />
+                  <span className="truncate">{item.name}</span>
+                </span>
+                {item.badge !== undefined && (
+                  <span
+                    className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full font-mono text-[11px] font-semibold tabular-nums ${
+                      active
+                        ? 'bg-white/20 text-white'
+                        : 'bg-[#FFDAD6] text-[#93000A] dark:bg-[#93000A]/50 dark:text-[#FFDAD6]'
+                    }`}
+                  >
+                    {item.badge > 99 ? '99+' : item.badge}
+                  </span>
+                )}
               </Link>
             );
           })}
         </nav>
       </div>
 
-      <div className="border-t border-slate-100 dark:border-slate-800 pt-4">
+      <div className="border-t border-[#E1BFBB]/70 dark:border-[#26364A] pt-4">
         <Link
           to="/dashboard"
           onClick={closeDrawer}
-          className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 rounded-lg transition-colors"
+          className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-[#59413E] dark:text-[#D3E4FE]/75 hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F] hover:text-[#0B1C30] dark:hover:text-white rounded-lg transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Exit to Student Dashboard</span>
@@ -108,7 +150,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
         type="button"
         onClick={() => setInternalOpen(true)}
         aria-label="Open Teacher Menu"
-        className="lg:hidden fixed bottom-5 left-4 z-40 inline-flex items-center gap-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 text-xs font-bold shadow-xl shadow-brand-600/30 transition-transform active:scale-95"
+        className="lg:hidden fixed bottom-5 left-4 z-40 inline-flex items-center gap-2 rounded-full bg-[#760009] hover:bg-[#991B1B] text-white px-4 py-2.5 text-xs font-bold shadow-xl shadow-[#760009]/30 transition-transform active:scale-95"
       >
         <PanelLeft className="h-4 w-4" />
         <span>Admin Menu</span>
@@ -117,13 +159,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
       {/* Mobile drawer */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={closeDrawer} />
-          <div className="relative z-10 w-64 max-w-[85vw] bg-white dark:bg-slate-900 h-full shadow-2xl animate-page-enter">
+          <div className="fixed inset-0 bg-[#031427]/65 backdrop-blur-sm" onClick={closeDrawer} />
+          <div className="relative z-10 w-60 max-w-[85vw] bg-white dark:bg-[#0B1C30] h-full shadow-2xl">
             <button
               type="button"
               onClick={closeDrawer}
               aria-label="Close Teacher Menu"
-              className="absolute top-3 right-3 rounded-full p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="absolute top-3 right-3 rounded-lg p-1.5 text-slate-400 hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F]"
             >
               <X className="h-4 w-4" />
             </button>

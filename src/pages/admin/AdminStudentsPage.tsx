@@ -21,6 +21,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { AdminSidebar } from '../../components/admin/AdminSidebar';
 import { TableRowsSkeleton } from '../../components/common/SkeletonLoaders';
+import { UserAvatar } from '../../components/common/UserAvatar';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -353,12 +354,21 @@ export const AdminStudentsPage: React.FC = () => {
                     return (
                       <tr key={st.id} className={`hover:bg-slate-50/50 dark:hover:bg-slate-800/30 ${isBlocked ? 'bg-red-50/20 dark:bg-red-950/20' : ''}`}>
                         <td className="p-4">
-                          <span className="font-bold text-slate-900 dark:text-white block">
-                            {st.full_name}
-                          </span>
-                          <span className="text-[11px] font-mono text-slate-400">
-                            ID: {st.id.slice(0, 8)}
-                          </span>
+                          <div className="flex items-center gap-2.5">
+                            <UserAvatar
+                              name={st.full_name}
+                              avatarUrl={st.avatar_url}
+                              size="sm"
+                            />
+                            <div>
+                              <span className="font-bold text-[#0B1C30] dark:text-[#D3E4FE] block">
+                                {st.full_name}
+                              </span>
+                              <span className="text-[11px] font-mono text-slate-400">
+                                ID: {st.id.slice(0, 8)}
+                              </span>
+                            </div>
+                          </div>
                         </td>
                         <td className="p-4 space-y-0.5">
                           <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">

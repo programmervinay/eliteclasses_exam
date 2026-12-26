@@ -18,6 +18,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { LeaderboardSkeleton } from '../../components/common/SkeletonLoaders';
+import { UserAvatar } from '../../components/common/UserAvatar';
 import { useDebounce } from '../../hooks/useDebounce';
 import { cleanupFinishedDailyQuestsForStudent } from '../../utils/xp';
 import { sanitizeClassFilter, sanitizeSearchInput } from '../../utils/security';
@@ -69,7 +70,7 @@ export const LeaderboardPage: React.FC = () => {
         if (!loadedFromCache) {
           let query = supabase
             .from('profiles')
-            .select('id, full_name, class, school_name, xp_points, role, is_blocked')
+            .select('id, full_name, class, school_name, xp_points, role, is_blocked, avatar_url')
             .eq('role', 'student')
             .order('xp_points', { ascending: false });
 
@@ -230,20 +231,21 @@ export const LeaderboardPage: React.FC = () => {
               
               {/* #2 Rank (Silver) */}
               {top2 && (
-                <div className="order-2 md:order-1 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 text-center shadow-lg relative overflow-hidden">
-                  <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-slate-400 to-slate-200" />
-                  <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 font-black text-xl shadow-inner">
-                    🥈 2
+                <div className="order-2 md:order-1 rounded-xl bg-white dark:bg-[#102034] border border-[#E1BFBB]/80 dark:border-[#26364A] p-6 text-center shadow-sm relative overflow-hidden">
+                  <div className="absolute top-0 left-0 right-0 h-1 bg-slate-400" />
+                  <div className="mx-auto mb-3 relative inline-block">
+                    <UserAvatar name={top2.full_name} avatarUrl={top2.avatar_url} size="lg" className="ring-2 ring-slate-300 dark:ring-slate-600" />
+                    <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-slate-200 dark:bg-slate-700 text-[11px] font-bold shadow">2</span>
                   </div>
-                  <h3 className="font-black text-slate-900 dark:text-white text-base">
+                  <h3 className="font-bold text-[#0B1C30] dark:text-[#D3E4FE] text-base">
                     {top2.full_name}
-                    {top2.id === user?.id && <span className="text-[10px] ml-1.5 px-2 py-0.5 rounded-full bg-brand-500 text-white font-bold">YOU</span>}
+                    {top2.id === user?.id && <span className="text-[10px] ml-1.5 px-2 py-0.5 rounded bg-[#760009] text-white font-bold">YOU</span>}
                   </h3>
-                  <span className="text-xs text-slate-500 block mt-0.5">
-                    Class {top2.class} {top2.school_name ? `• ${top2.school_name}` : ''}
+                  <span className="text-xs text-[#59413E] dark:text-[#D3E4FE]/70 block mt-0.5">
+                    Class {top2.class} {top2.school_name ? `· ${top2.school_name}` : ''}
                   </span>
-                  <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-black text-sm">
-                    <Zap className="h-4 w-4 fill-slate-400 text-slate-400" />
+                  <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#EFF4FF] dark:bg-[#1B2B3F] text-[#0B1C30] dark:text-[#D3E4FE] font-mono font-bold tabular-nums text-sm">
+                    <Zap className="h-3.5 w-3.5 fill-slate-400 text-slate-400" />
                     <span>{top2.xp_points || 0} XP</span>
                   </div>
                 </div>
@@ -251,23 +253,24 @@ export const LeaderboardPage: React.FC = () => {
 
               {/* #1 Rank (Gold Champion) */}
               {top1 && (
-                <div className="order-1 md:order-2 rounded-3xl bg-gradient-to-b from-amber-500/10 via-white dark:via-slate-900 to-white dark:to-slate-900 border-2 border-amber-400/60 dark:border-amber-500/40 p-7 sm:py-8 text-center shadow-2xl relative overflow-hidden">
-                  <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500" />
-                  <div className="mx-auto mb-2 flex h-6 items-center justify-center">
-                    <Crown className="h-6 w-6 text-amber-500 fill-amber-400" />
+                <div className="order-1 md:order-2 rounded-xl bg-white dark:bg-[#102034] border-2 border-amber-400/80 dark:border-amber-500/50 p-7 text-center shadow-md relative overflow-hidden">
+                  <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500" />
+                  <div className="mx-auto mb-1 flex h-6 items-center justify-center">
+                    <Crown className="h-5 w-5 text-amber-500 fill-amber-400" />
                   </div>
-                  <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-tr from-amber-400 to-yellow-300 text-slate-950 font-black text-2xl shadow-lg shadow-amber-500/30">
-                    🥇 1
+                  <div className="mx-auto mb-3 relative inline-block">
+                    <UserAvatar name={top1.full_name} avatarUrl={top1.avatar_url} size="lg" className="h-16 w-16 ring-2 ring-amber-400" />
+                    <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-slate-950 text-[11px] font-black shadow">1</span>
                   </div>
-                  <h3 className="font-black text-slate-900 dark:text-white text-lg">
+                  <h3 className="font-bold text-[#0B1C30] dark:text-[#D3E4FE] text-lg">
                     {top1.full_name}
-                    {top1.id === user?.id && <span className="text-[10px] ml-1.5 px-2 py-0.5 rounded-full bg-brand-500 text-white font-bold">YOU</span>}
+                    {top1.id === user?.id && <span className="text-[10px] ml-1.5 px-2 py-0.5 rounded bg-[#760009] text-white font-bold">YOU</span>}
                   </h3>
-                  <span className="text-xs text-amber-700 dark:text-amber-400 font-semibold block mt-0.5">
-                    Leader of All Classes • Class {top1.class}
+                  <span className="text-xs text-[#B45309] dark:text-amber-400 font-semibold block mt-0.5">
+                    Leader · Class {top1.class}
                   </span>
-                  <div className="mt-4 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-2xl bg-amber-500 text-slate-950 font-black text-base shadow-md shadow-amber-500/30">
-                    <Zap className="h-4 w-4 fill-slate-950 text-slate-950" />
+                  <div className="mt-3 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#FEF3C7] text-[#78350F] dark:bg-amber-950/70 dark:text-amber-300 font-mono font-bold tabular-nums text-base">
+                    <Zap className="h-4 w-4 fill-current" />
                     <span>{top1.xp_points || 0} XP</span>
                   </div>
                 </div>
@@ -275,20 +278,21 @@ export const LeaderboardPage: React.FC = () => {
 
               {/* #3 Rank (Bronze) */}
               {top3 && (
-                <div className="order-3 md:order-3 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 text-center shadow-lg relative overflow-hidden">
-                  <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-700 to-amber-600" />
-                  <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100/60 dark:bg-amber-950/40 text-amber-800 dark:text-amber-400 font-black text-xl shadow-inner">
-                    🥉 3
+                <div className="order-3 md:order-3 rounded-xl bg-white dark:bg-[#102034] border border-[#E1BFBB]/80 dark:border-[#26364A] p-6 text-center shadow-sm relative overflow-hidden">
+                  <div className="absolute top-0 left-0 right-0 h-1 bg-amber-700" />
+                  <div className="mx-auto mb-3 relative inline-block">
+                    <UserAvatar name={top3.full_name} avatarUrl={top3.avatar_url} size="lg" className="ring-2 ring-amber-700/40" />
+                    <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-amber-700 text-white text-[11px] font-bold shadow">3</span>
                   </div>
-                  <h3 className="font-black text-slate-900 dark:text-white text-base">
+                  <h3 className="font-bold text-[#0B1C30] dark:text-[#D3E4FE] text-base">
                     {top3.full_name}
-                    {top3.id === user?.id && <span className="text-[10px] ml-1.5 px-2 py-0.5 rounded-full bg-brand-500 text-white font-bold">YOU</span>}
+                    {top3.id === user?.id && <span className="text-[10px] ml-1.5 px-2 py-0.5 rounded bg-[#760009] text-white font-bold">YOU</span>}
                   </h3>
-                  <span className="text-xs text-slate-500 block mt-0.5">
-                    Class {top3.class} {top3.school_name ? `• ${top3.school_name}` : ''}
+                  <span className="text-xs text-[#59413E] dark:text-[#D3E4FE]/70 block mt-0.5">
+                    Class {top3.class} {top3.school_name ? `· ${top3.school_name}` : ''}
                   </span>
-                  <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 font-black text-sm">
-                    <Zap className="h-4 w-4 fill-amber-500 text-amber-500" />
+                  <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FEF3C7]/60 dark:bg-amber-950/50 text-[#78350F] dark:text-amber-300 font-mono font-bold tabular-nums text-sm">
+                    <Zap className="h-3.5 w-3.5 fill-amber-600 text-amber-600" />
                     <span>{top3.xp_points || 0} XP</span>
                   </div>
                 </div>
@@ -351,18 +355,16 @@ export const LeaderboardPage: React.FC = () => {
 
                         <td className="p-4">
                           <div className="flex items-center gap-3">
-                            <div className={`h-8 w-8 rounded-full flex items-center justify-center font-black text-xs ${
-                              isSelf 
-                                ? 'bg-brand-600 text-white' 
-                                : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
-                            }`}>
-                              {st.full_name?.charAt(0).toUpperCase() || 'S'}
-                            </div>
+                            <UserAvatar
+                              name={st.full_name}
+                              avatarUrl={st.avatar_url}
+                              size="sm"
+                            />
                             <div>
-                              <span className="font-bold text-slate-900 dark:text-white block">
+                              <span className="font-bold text-[#0B1C30] dark:text-[#D3E4FE] block">
                                 {st.full_name}
                                 {isSelf && (
-                                  <span className="ml-2 text-[10px] px-2 py-0.5 rounded-full bg-brand-500 text-white font-bold">
+                                  <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-[#760009] text-white font-bold">
                                     YOU
                                   </span>
                                 )}

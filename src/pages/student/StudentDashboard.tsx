@@ -32,6 +32,7 @@ import { getStudentLevel } from './LeaderboardPage';
 import { cleanupFinishedDailyQuestsForStudent } from '../../utils/xp';
 import { sanitizeClassFilter } from '../../utils/security';
 import { DashboardSkeleton } from '../../components/common/SkeletonLoaders';
+import { UserAvatar } from '../../components/common/UserAvatar';
 import type { Exam, Attempt, ExamResult, Subject } from '../../types/database';
 
 export const StudentDashboard: React.FC = () => {
@@ -330,33 +331,51 @@ export const StudentDashboard: React.FC = () => {
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
       
-      {/* Welcome Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brand-600 via-indigo-600 to-blue-600 p-6 sm:p-8 text-white shadow-xl shadow-brand-500/15 mb-8">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-semibold backdrop-blur-md mb-2">
-              <GraduationCap className="h-3.5 w-3.5" />
-              Class {studentClass} Standard
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Welcome back, {profile?.full_name || 'Student'}!
-            </h1>
-            <p className="mt-1 text-xs sm:text-sm text-brand-100 max-w-xl">
-              {profile?.school_name ? `${profile.school_name} • ` : ''}
-              Track your scheduled tests, take proctored quizzes, and view verified performance reports.
-            </p>
+      {/* Academic Welcome Banner with Student Profile Photo */}
+      <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-[#760009] via-[#8E0E17] to-[#003A5C] p-6 sm:p-7 text-white shadow-md mb-6 border border-[#760009]/40">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="flex items-center gap-4 min-w-0">
+            <button
+              type="button"
+              onClick={() => setIsEditProfileOpen(true)}
+              className="group relative shrink-0 rounded-full focus:outline-none focus:ring-2 focus:ring-white/60"
+              title="Tap to change profile photo"
+            >
+              <UserAvatar
+                name={profile?.full_name || user?.email}
+                avatarUrl={profile?.avatar_url}
+                size="lg"
+                className="border-2 border-white/80 shadow-lg bg-white/15 text-white"
+              />
+              <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[#760009] shadow-sm">
+                <Edit3 className="h-3 w-3" />
+              </span>
+            </button>
+            <div className="min-w-0">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-white/15 text-[11px] font-semibold backdrop-blur-sm mb-1.5 uppercase tracking-wider">
+                <GraduationCap className="h-3.5 w-3.5" />
+                Class {studentClass} Standard
+              </span>
+              <h1 className="font-headline text-2xl sm:text-[26px] font-bold tracking-tight truncate">
+                Welcome back, {profile?.full_name || 'Student'}!
+              </h1>
+              <p className="mt-1 text-xs sm:text-sm text-white/80 max-w-xl">
+                {profile?.school_name ? `${profile.school_name} · ` : ''}
+                Track scheduled tests, attempt proctored quizzes, and review verified scorecards.
+              </p>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {!isInstalled && (
               <button
                 type="button"
                 onClick={openInstallModal}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 px-3.5 py-2.5 text-xs font-bold transition-all shadow-md shadow-amber-950/20"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#FEF3C7] hover:bg-amber-200 text-[#78350F] px-3.5 py-2 text-xs font-bold transition-colors shadow-sm"
                 title="Install Elite Classes App on your smartphone"
               >
                 <Smartphone className="h-4 w-4" />
-                <span>Install Mobile App</span>
+                <span>Install App</span>
               </button>
             )}
 
@@ -366,124 +385,124 @@ export const StudentDashboard: React.FC = () => {
                 onClick={async () => {
                   await requestWebPushPermission(profile?.class || 'all', user?.id);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 px-3.5 py-2.5 text-xs font-bold transition-all shadow-md shadow-amber-950/20"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white px-3.5 py-2 text-xs font-semibold border border-white/25 transition-colors"
                 title="Enable browser system push notifications"
               >
                 <Bell className="h-4 w-4" />
-                <span>Enable Push Alerts</span>
+                <span>Enable Alerts</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={() => setIsEditProfileOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-md px-3.5 py-2.5 text-xs font-bold text-white border border-white/20 transition-all shadow-sm"
-              title="Edit your name, class, or mobile number"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white text-[#760009] hover:bg-[#EFF4FF] px-3.5 py-2 text-xs font-bold transition-colors shadow-sm"
+              title="Edit your profile photo, name, class, or mobile number"
             >
-              <Edit3 className="h-4 w-4" />
-              <span>Edit Profile</span>
+              <Edit3 className="h-3.5 w-3.5" />
+              <span>Edit Profile &amp; Photo</span>
             </button>
 
             <Link
               to="/analytics"
-              className="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md px-4 py-2.5 text-xs font-bold text-white border border-white/20 transition-all"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 hover:bg-white/25 px-3.5 py-2 text-xs font-semibold text-white border border-white/25 transition-colors"
             >
-              <BarChart2 className="h-4 w-4" />
-              <span>Full Analytics</span>
+              <BarChart2 className="h-3.5 w-3.5" />
+              <span>Analytics</span>
             </Link>
           </div>
         </div>
       </div>
 
       {/* XP Points & Leaderboard Spotlight */}
-      <div className="rounded-3xl bg-gradient-to-r from-amber-500/15 via-indigo-500/10 to-brand-500/15 dark:from-amber-950/40 dark:via-indigo-950/30 dark:to-brand-950/40 border border-amber-200/80 dark:border-amber-800/60 p-5 sm:p-6 mb-8 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+      <div className="rounded-xl bg-white dark:bg-[#102034] border border-[#E1BFBB]/80 dark:border-[#26364A] p-4 sm:p-5 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
         <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-amber-500 to-yellow-400 text-slate-950 font-black shadow-lg shadow-amber-500/25 shrink-0">
-            <Zap className="h-7 w-7 fill-slate-950" />
+          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#FEF3C7] text-[#B45309] dark:bg-amber-950/60 dark:text-amber-300 shrink-0">
+            <Zap className="h-6 w-6 fill-current" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span
-                className={`text-xl sm:text-2xl font-black ${
+                className={`font-mono text-xl sm:text-2xl font-bold tabular-nums ${
                   (profile?.xp_points || 0) < 0
-                    ? 'text-red-600 dark:text-red-400'
-                    : 'text-slate-900 dark:text-white'
+                    ? 'text-[#BA1A1A] dark:text-[#FFB4AB]'
+                    : 'text-[#0B1C30] dark:text-[#D3E4FE]'
                 }`}
               >
                 {profile?.xp_points || 0} XP
               </span>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-400 font-bold border border-amber-500/30">
-                Tier: {getStudentLevel(profile?.xp_points || 0).title}
+              <span className="text-[11px] px-2 py-0.5 rounded bg-[#FEF3C7] text-[#78350F] dark:bg-amber-950/70 dark:text-amber-300 font-bold uppercase tracking-wide">
+                {getStudentLevel(profile?.xp_points || 0).title}
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Pass tests to earn +50 XP &amp; +10 XP/mark! Caution: Failing a test deducts -50 XP points.
+            <p className="text-xs text-[#59413E] dark:text-[#D3E4FE]/70 mt-0.5">
+              Pass tests to earn +50 XP &amp; +10 XP/mark · Failing a test deducts <span className="font-mono font-semibold text-[#BA1A1A] dark:text-[#FFB4AB]">-50 XP</span>.
             </p>
           </div>
         </div>
 
         <Link
           to="/leaderboard"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-black text-xs shadow-md shadow-amber-500/20 transition-all shrink-0"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#006399] hover:bg-[#00527F] text-white font-semibold text-xs shadow-sm transition-colors shrink-0"
         >
-          <Trophy className="h-4 w-4 fill-slate-950" />
-          <span>All Classes Leaderboard</span>
+          <Trophy className="h-4 w-4" />
+          <span>View Leaderboard</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
 
       {/* KPI Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="rounded-xl border border-[#E1BFBB]/80 dark:border-[#26364A] bg-white dark:bg-[#102034] p-4 sm:p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Available</span>
-            <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600">
+            <span className="text-[11px] font-semibold text-[#59413E] dark:text-[#E1BFBB]/80 uppercase tracking-wider">Available</span>
+            <div className="p-2 rounded-lg bg-[#EFF4FF] dark:bg-[#1B2B3F] text-[#006399] dark:text-[#94CCFF]">
               <BookOpen className="h-4 w-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+          <p className="mt-2 font-mono text-2xl sm:text-[26px] font-bold tabular-nums text-[#0B1C30] dark:text-[#D3E4FE]">
             {availableExams.length}
           </p>
-          <span className="text-[11px] text-slate-400">Ready to attempt</span>
+          <span className="text-xs text-[#59413E]/80 dark:text-[#D3E4FE]/60">Ready to attempt</span>
         </div>
 
-        <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+        <div className="rounded-xl border border-[#E1BFBB]/80 dark:border-[#26364A] bg-white dark:bg-[#102034] p-4 sm:p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Completed</span>
-            <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600">
+            <span className="text-[11px] font-semibold text-[#59413E] dark:text-[#E1BFBB]/80 uppercase tracking-wider">Completed</span>
+            <div className="p-2 rounded-lg bg-[#DCFCE7] dark:bg-emerald-950/70 text-[#15803D] dark:text-emerald-300">
               <CheckCircle className="h-4 w-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+          <p className="mt-2 font-mono text-2xl sm:text-[26px] font-bold tabular-nums text-[#0B1C30] dark:text-[#D3E4FE]">
             {totalCompleted}
           </p>
-          <span className="text-[11px] text-slate-400">Evaluated tests</span>
+          <span className="text-xs text-[#59413E]/80 dark:text-[#D3E4FE]/60">Evaluated tests</span>
         </div>
 
-        <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+        <div className="rounded-xl border border-[#E1BFBB]/80 dark:border-[#26364A] bg-white dark:bg-[#102034] p-4 sm:p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Average</span>
-            <div className="p-2 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600">
+            <span className="text-[11px] font-semibold text-[#59413E] dark:text-[#E1BFBB]/80 uppercase tracking-wider">Average</span>
+            <div className="p-2 rounded-lg bg-[#FEDAD6] dark:bg-[#59413E]/60 text-[#760009] dark:text-[#FFB4AC]">
               <Award className="h-4 w-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+          <p className="mt-2 font-mono text-2xl sm:text-[26px] font-bold tabular-nums text-[#0B1C30] dark:text-[#D3E4FE]">
             {averagePercentage}%
           </p>
-          <span className="text-[11px] text-slate-400">Overall score</span>
+          <span className="text-xs text-[#59413E]/80 dark:text-[#D3E4FE]/60">Overall score</span>
         </div>
 
-        <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+        <div className="rounded-xl border border-[#E1BFBB]/80 dark:border-[#26364A] bg-white dark:bg-[#102034] p-4 sm:p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Top Score</span>
-            <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600">
+            <span className="text-[11px] font-semibold text-[#59413E] dark:text-[#E1BFBB]/80 uppercase tracking-wider">Top Score</span>
+            <div className="p-2 rounded-lg bg-[#FEF3C7] dark:bg-amber-950/70 text-[#B45309] dark:text-amber-300">
               <Award className="h-4 w-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+          <p className="mt-2 font-mono text-2xl sm:text-[26px] font-bold tabular-nums text-[#0B1C30] dark:text-[#D3E4FE]">
             {highestScore}%
           </p>
-          <span className="text-[11px] text-slate-400">Highest achieved</span>
+          <span className="text-xs text-[#59413E]/80 dark:text-[#D3E4FE]/60">Highest achieved</span>
         </div>
       </div>
 

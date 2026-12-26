@@ -33,6 +33,7 @@ interface AuthContextType {
     phone?: string;
     studentClass?: StudentClass;
     schoolName?: string;
+    avatarUrl?: string | null;
   }) => Promise<{ error: Error | null }>;
 }
 
@@ -270,6 +271,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     phone?: string;
     studentClass?: StudentClass;
     schoolName?: string;
+    avatarUrl?: string | null;
   }) => {
     try {
       if (!user) throw new Error('Not logged in');
@@ -281,6 +283,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (data.phone !== undefined) updates.phone = data.phone.trim();
       if (data.studentClass !== undefined) updates.class = data.studentClass;
       if (data.schoolName !== undefined) updates.school_name = data.schoolName.trim() || null;
+      if (data.avatarUrl !== undefined) updates.avatar_url = data.avatarUrl;
 
       const { error } = await supabase
         .from('profiles')
@@ -296,10 +299,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ...(data.phone !== undefined && { phone: data.phone.trim() }),
           ...(data.studentClass !== undefined && { class: data.studentClass }),
           ...(data.schoolName !== undefined && { school_name: data.schoolName.trim() || null }),
+          ...(data.avatarUrl !== undefined && { avatar_url: data.avatarUrl }),
         },
       }).catch(() => {});
 
       await refreshProfile();
+      // Non-blocking cache invalidation so updated avatar/name reflects on leaderboard
+      fetch('/api/cache/invalidate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scopes: ['leaderboard'], targetClass: data.studentClass || profile?.class }),
+      }).catch(() => {});
       return { error: null };
     } catch (err: any) {
       return { error: err };

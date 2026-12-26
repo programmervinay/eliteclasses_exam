@@ -138,3 +138,46 @@ export const uploadQuestionImage = async (
 
   return compressed.dataUrl;
 };
+
+/**
+ * Compresses and uploads a user's circular profile photo to the `avatars` bucket
+ * under `<userId>/avatar-<timestamp>.<ext>` (with inline compressed fallback).
+ */
+export const uploadAvatarImage = async (
+  file: File,
+  userId: string
+): Promise<string> => {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    throw new Error('Please upload a JPG, PNG, or WebP image for your profile photo.');
+  }
+
+  const compressed = await compressImageFile(file, 320);
+  const ext = compressed.extension === 'webp' || compressed.extension === 'png' || compressed.extension === 'jpg'
+    ? compressed.extension
+    : 'webp';
+  const filePath = `${userId}/avatar-${Date.now()}.${ext}`;
+
+  try {
+    const { error: uploadError } = await supabase.storage
+      .from('avatars')
+      .upload(filePath, compressed.blob, {
+        contentType: compressed.contentType,
+        cacheControl: '31536000',
+        upsert: true,
+      });
+
+    if (uploadError) throw uploadError;
+
+    const { data: urlData } = supabase.storage
+      .from('avatars')
+      .getPublicUrl(filePath);
+
+    if (urlData?.publicUrl) {
+      return urlData.publicUrl;
+    }
+  } catch (err) {
+    console.warn('Avatar storage upload fallback:', err);
+  }
+
+  return compressed.dataUrl;
+};

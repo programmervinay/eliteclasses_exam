@@ -13,8 +13,11 @@
     overflow-x: hidden;
   }
   body {
-    @apply bg-slate-50 text-slate-900 antialiased selection:bg-brand-500 selection:text-white dark:bg-slate-950 dark:text-slate-100;
+    @apply bg-[#F8F9FF] text-[#0B1C30] antialiased selection:bg-[#760009] selection:text-white dark:bg-[#031427] dark:text-[#D3E4FE];
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+  h1, h2, h3, h4 {
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
   }
 }
 

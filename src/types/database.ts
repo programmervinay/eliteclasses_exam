@@ -26,6 +26,7 @@ export interface Profile {
   role: UserRole;
   is_blocked?: boolean;
   xp_points?: number;
+  avatar_url?: string | null;
   created_at: string;
   updated_at: string;
 }
