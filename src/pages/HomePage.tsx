@@ -108,9 +108,9 @@ export const HomePage: React.FC = () => {
         <div className="mx-auto max-w-[1440px] grid grid-cols-1 lg:grid-cols-12 items-stretch min-h-[540px] lg:min-h-[600px]">
           {/* Left Editorial Copy */}
           <div className="lg:col-span-6 flex flex-col justify-center px-5 sm:px-10 lg:px-16 py-12 sm:py-16 lg:py-20 z-10">
-            <div className="inline-flex items-center gap-2 self-start mb-6 px-3 py-1 rounded-full border border-[#D8D4CC] dark:border-[#2C2B28] bg-[#FAF9F6] dark:bg-[#171715] text-[11px] font-semibold tracking-wide text-[#57534E] dark:text-[#C8C3B8]">
+            <div className="inline-flex items-center gap-2 self-start mb-6 px-3.5 py-1.5 rounded-full border border-[#D8D4CC] dark:border-[#2C2B28] bg-[#FAF9F6] dark:bg-[#171715] text-[11px] font-semibold tracking-wide text-[#57534E] dark:text-[#C8C3B8]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#760009] dark:bg-[#FF8A80]" />
-              <span>Classes 4th to 10th · {APP_CONFIG.creator}</span>
+              <span>Classes 4th–10th · IITian from IIT Madras</span>
             </div>
 
             <h1 className="font-headline text-[40px] sm:text-[54px] lg:text-[62px] font-bold tracking-[-0.035em] leading-[1.03] text-[#141413] dark:text-[#FAF9F6] text-balance max-w-xl">
@@ -170,9 +170,9 @@ export const HomePage: React.FC = () => {
             />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#141413]/45 to-transparent lg:from-[#141413]/30" />
             {/* Discreet Founder Tag */}
-            <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20 rounded-full bg-[#141413]/75 backdrop-blur-md border border-white/15 px-4 py-1.5 text-white text-xs font-medium flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-emerald-400" />
-              <span>{APP_CONFIG.creator} · Founder</span>
+            <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20 rounded-full bg-[#141413]/80 backdrop-blur-md border border-white/15 px-4 py-1.5 text-white text-xs font-medium flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
+              <span>{APP_CONFIG.creator} · IITian, IIT Madras</span>
             </div>
           </div>
         </div>
@@ -416,11 +416,19 @@ export const HomePage: React.FC = () => {
 
           {/* Right Editorial Story */}
           <div className="lg:col-span-6 flex flex-col items-start">
+            <span className="inline-flex items-center gap-2 mb-4 px-3 py-1 rounded-full border border-[#DFDCD5] dark:border-[#2D2C28] bg-[#F4F2EE] dark:bg-[#1C1C19] text-[11px] font-semibold tracking-wide text-[#141413] dark:text-[#E6E2DA]">
+              <GraduationCap className="h-3.5 w-3.5 text-[#760009] dark:text-[#FFB4AC]" />
+              <span>IITian · IIT Madras</span>
+            </span>
             <h2 className="font-headline text-3xl sm:text-[40px] font-semibold tracking-[-0.03em] leading-[1.08] text-[#141413] dark:text-[#FAF9F6]">
               Teaching that builds lasting clarity
             </h2>
             <p className="mt-4 text-[15px] leading-relaxed text-[#5C5852] dark:text-[#B4AFA6] max-w-lg">
-              {APP_CONFIG.name} was built by <strong className="font-semibold text-[#141413] dark:text-[#FAF9F6]">{APP_CONFIG.creator}</strong>{' '}
+              {APP_CONFIG.name} was built by{' '}
+              <strong className="font-semibold text-[#141413] dark:text-[#FAF9F6]">
+                {APP_CONFIG.creator}
+              </strong>
+              , an <strong className="font-semibold text-[#141413] dark:text-[#FAF9F6]">IITian from IIT Madras</strong>,
               to give school students a serious, distraction-free testing environment with honest
               scoring and direct personal mentorship.
             </p>
