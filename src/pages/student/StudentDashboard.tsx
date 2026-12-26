@@ -331,21 +331,45 @@ export const StudentDashboard: React.FC = () => {
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
       
-      {/* Clean Academic Welcome Card: Profile Photo, Welcome + Full Name, and Enable Alerts only if disabled */}
-      <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-[#760009] via-[#8E0E17] to-[#003A5C] p-5 sm:p-6 text-white shadow-md mb-6 border border-[#760009]/40">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4 min-w-0">
-            <UserAvatar
-              name={profile?.full_name || user?.email}
-              avatarUrl={profile?.avatar_url}
-              size="lg"
-              className="border-2 border-white/80 shadow-lg bg-white/15 text-white shrink-0"
-            />
+      {/* Academic Welcome Card: Profile Photo, Class Badge, Welcome + Full Name, and Enable Alerts only if disabled */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#760009] via-[#880E1B] to-[#00466F] px-5 py-6 sm:px-8 sm:py-7 text-white shadow-lg shadow-[#760009]/15 mb-6 border border-white/15">
+        {/* Decorative layered glow & academic watermark so the card feels rich without text clutter */}
+        <div className="pointer-events-none absolute -top-16 -left-16 h-48 w-48 rounded-full bg-[#FF6B6B]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 -right-12 h-56 w-56 rounded-full bg-[#94CCFF]/25 blur-3xl" />
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.07]"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 0)',
+            backgroundSize: '20px 20px',
+          }}
+        />
+        <GraduationCap
+          className="pointer-events-none absolute -right-5 -bottom-6 h-36 w-36 sm:h-44 sm:w-44 text-white/[0.08] -rotate-12"
+          strokeWidth={1.5}
+        />
+
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+            <div className="shrink-0 rounded-full p-1 bg-white/15 ring-1 ring-white/30 shadow-xl backdrop-blur-sm">
+              <UserAvatar
+                name={profile?.full_name || user?.email}
+                avatarUrl={profile?.avatar_url}
+                size="lg"
+                className="border-2 border-white/90 bg-white/20 text-white shadow-inner"
+              />
+            </div>
+
             <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-medium text-white/80">
+              <div className="flex flex-wrap items-center gap-2 mb-1">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/25 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur-sm shadow-sm">
+                  <GraduationCap className="h-3 w-3 shrink-0" />
+                  <span>Class {studentClass}</span>
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm font-medium text-white/80 leading-tight">
                 Welcome,
               </p>
-              <h1 className="font-headline text-2xl sm:text-[26px] font-bold tracking-tight leading-snug break-words">
+              <h1 className="font-headline text-2xl sm:text-[28px] font-extrabold tracking-tight leading-snug break-words text-white drop-shadow-sm">
                 {profile?.full_name || 'Student'}
               </h1>
             </div>
@@ -357,7 +381,7 @@ export const StudentDashboard: React.FC = () => {
               onClick={async () => {
                 await requestWebPushPermission(profile?.class || 'all', user?.id);
               }}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-white text-[#760009] hover:bg-[#EFF4FF] px-4 py-2 text-xs font-bold transition-colors shadow-sm shrink-0 self-start sm:self-center"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-white text-[#760009] hover:bg-[#EFF4FF] px-4 py-2.5 text-xs font-bold transition-colors shadow-md shrink-0 w-full sm:w-auto"
               title="Enable browser system push notifications"
             >
               <Bell className="h-4 w-4" />

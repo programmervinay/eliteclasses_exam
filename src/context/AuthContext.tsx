@@ -25,6 +25,7 @@ interface AuthContextType {
   register: (data: RegisterData) => Promise<{ error: Error | null }>;
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error: Error | null }>;
+  verifyRecoveryOtp: (email: string, token: string) => Promise<{ error: Error | null }>;
   updatePassword: (newPassword: string) => Promise<{ error: Error | null }>;
   clearPasswordRecovery: () => void;
   refreshProfile: () => Promise<void>;
@@ -253,6 +254,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const verifyRecoveryOtp = async (email: string, token: string) => {
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: email.trim().toLowerCase(),
+        token: token.trim(),
+        type: 'recovery',
+      });
+      if (error) throw error;
+
+      if (data.user) {
+        const prof = await fetchProfile(data.user.id);
+        if (!prof) {
+          await supabase.auth.signOut().catch(() => {});
+          return { error: new Error('This account has been permanently terminated by the administrator.') };
+        }
+        setProfile(prof);
+      }
+
+      sessionStorage.setItem(RECOVERY_STORAGE_KEY, '1');
+      setIsPasswordRecovery(true);
+      setSession(data.session ?? null);
+      setUser(data.user ?? null);
+      return { error: null };
+    } catch (err: any) {
+      return { error: err };
+    }
+  };
+
   const updatePassword = async (newPassword: string) => {
     try {
       const { error } = await supabase.auth.updateUser({
@@ -335,6 +364,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         register,
         logout,
         resetPassword,
+        verifyRecoveryOtp,
         updatePassword,
         clearPasswordRecovery,
         refreshProfile,
