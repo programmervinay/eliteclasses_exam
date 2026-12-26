@@ -244,7 +244,7 @@ export const HomePage: React.FC = () => {
           {/* Showcase Card 1 — Editorial Workspace Photo */}
           <Link
             to={primaryCtaTo}
-            className="group relative aspect-[16/10] w-full overflow-hidden rounded-[22px] bg-[#141413] shadow-sm"
+            className="group relative min-h-[240px] sm:min-h-0 sm:aspect-[16/10] w-full overflow-hidden rounded-[22px] bg-[#141413] shadow-sm"
           >
             <img
               src="/images/editorial-workspace.jpg"
@@ -253,10 +253,10 @@ export const HomePage: React.FC = () => {
               height={714}
               loading="lazy"
               decoding="async"
-              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0D0D0C]/85 via-[#0D0D0C]/20 to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 flex items-end justify-between gap-4">
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0D0D0C]/90 via-[#0D0D0C]/30 to-transparent" />
+            <div className="relative z-10 h-full flex items-end justify-between gap-4 p-5 sm:p-8 pt-24">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#D8D4CC] mb-1.5">
                   Daily Bites &amp; Major Tests
@@ -274,7 +274,7 @@ export const HomePage: React.FC = () => {
           {/* Showcase Card 2 — Atmospheric Charcoal Scorecard Visual */}
           <Link
             to={user ? '/leaderboard' : '/register'}
-            className="group relative aspect-[16/10] w-full overflow-hidden rounded-[22px] bg-[#141413] shadow-sm flex flex-col justify-between p-6 sm:p-8"
+            className="group relative min-h-[290px] sm:min-h-0 sm:aspect-[16/10] w-full overflow-hidden rounded-[22px] bg-[#141413] shadow-sm flex flex-col justify-between gap-6 p-5 sm:p-8"
           >
             {/* Warm ambient horizon lighting */}
             <div className="pointer-events-none absolute -top-24 -right-20 h-72 w-72 rounded-full bg-[#B45309]/25 blur-3xl transition-transform duration-700 group-hover:scale-110" />
@@ -289,7 +289,7 @@ export const HomePage: React.FC = () => {
             />
 
             {/* Minimal glass scorecard preview */}
-            <div className="relative z-10 max-w-sm rounded-2xl border border-white/12 bg-white/[0.06] backdrop-blur-md p-4 sm:p-5 text-white">
+            <div className="relative z-10 w-full sm:max-w-sm rounded-2xl border border-white/15 bg-white/[0.07] backdrop-blur-md p-4 sm:p-5 text-white">
               <div className="flex items-center justify-between text-[11px] text-[#C8C3B8] mb-3">
                 <span className="inline-flex items-center gap-1.5 font-medium">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
@@ -297,19 +297,21 @@ export const HomePage: React.FC = () => {
                 </span>
                 <span className="font-mono text-emerald-300 font-semibold">VERIFIED</span>
               </div>
-              <div className="flex items-baseline justify-between gap-4 mb-3">
-                <div>
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <div className="min-w-0">
                   <p className="font-headline text-sm font-semibold">Performance Scorecard</p>
                   <p className="text-[11px] text-[#A6A199]">Instant XP &amp; WhatsApp Share</p>
                 </div>
-                <span className="font-mono text-2xl font-bold tabular-nums text-white">+50 XP</span>
+                <span className="font-mono text-xl sm:text-2xl font-bold tabular-nums text-white shrink-0 whitespace-nowrap">
+                  +50 XP
+                </span>
               </div>
               <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
                 <div className="h-full w-4/5 rounded-full bg-gradient-to-r from-[#F5B700] to-[#34D399]" />
               </div>
             </div>
 
-            <div className="relative z-10 flex items-end justify-between gap-4 pt-6">
+            <div className="relative z-10 flex items-end justify-between gap-4">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C8C3B8] mb-1.5">
                   Integrity &amp; Transparency
