@@ -1,7 +1,7 @@
 // Frontend Input Sanitization, SQL/PostgREST Injection Guard, and Redis Cache Invalidation
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const ALLOWED_CLASSES = new Set(['all', '6th', '7th', '8th', '9th', '10th']);
+const ALLOWED_CLASSES = new Set(['all', '4th', '5th', '6th', '7th', '8th', '9th', '10th']);
 
 export function isValidUUID(value: unknown): value is string {
   return typeof value === 'string' && UUID_REGEX.test(value.trim());

@@ -99,7 +99,7 @@ export const SendClassNotificationModal: React.FC<SendClassNotificationModalProp
       });
 
       playNotificationChime();
-      const targetLabel = targetClass === 'all' ? 'All Classes (6th-10th)' : `Class ${targetClass}`;
+      const targetLabel = targetClass === 'all' ? 'All Classes (4th-10th)' : `Class ${targetClass}`;
       setSuccessMsg(`System Web Push Notification dispatched successfully to ${targetLabel}!`);
       
       setTimeout(() => {
@@ -198,7 +198,9 @@ export const SendClassNotificationModal: React.FC<SendClassNotificationModalProp
                 <option value="8th">Class 8th Students</option>
                 <option value="7th">Class 7th Students</option>
                 <option value="6th">Class 6th Students</option>
-                <option value="all">📢 All Classes (6th to 10th)</option>
+                <option value="5th">Class 5th Students</option>
+                <option value="4th">Class 4th Students</option>
+                <option value="all">📢 All Classes (4th to 10th)</option>
               </select>
             </div>
 

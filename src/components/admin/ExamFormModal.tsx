@@ -310,6 +310,8 @@ export const ExamFormModal: React.FC<ExamFormModalProps> = ({
                 }}
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none dark:text-white"
               >
+                <option value="4th">Class 4th</option>
+                <option value="5th">Class 5th</option>
                 <option value="6th">Class 6th</option>
                 <option value="7th">Class 7th</option>
                 <option value="8th">Class 8th</option>

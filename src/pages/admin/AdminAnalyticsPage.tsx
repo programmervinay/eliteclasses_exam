@@ -64,6 +64,8 @@ export const AdminAnalyticsPage: React.FC = () => {
 
   // Class-wise performance
   const classStats: Record<string, { totalScore: number; count: number; passCount: number }> = {
+    '4th': { totalScore: 0, count: 0, passCount: 0 },
+    '5th': { totalScore: 0, count: 0, passCount: 0 },
     '6th': { totalScore: 0, count: 0, passCount: 0 },
     '7th': { totalScore: 0, count: 0, passCount: 0 },
     '8th': { totalScore: 0, count: 0, passCount: 0 },

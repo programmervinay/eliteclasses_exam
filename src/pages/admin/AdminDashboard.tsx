@@ -127,6 +127,8 @@ export const AdminDashboard: React.FC = () => {
 
   // Class distribution
   const classCounts: Record<string, number> = {
+    '4th': 0,
+    '5th': 0,
     '6th': 0,
     '7th': 0,
     '8th': 0,
@@ -181,7 +183,7 @@ export const AdminDashboard: React.FC = () => {
           <StatCard
             title="Total Students"
             value={registeredStudents.length}
-            subtitle="Registered across 6th–10th"
+            subtitle="Registered across 4th–10th"
             icon={Users}
             color="brand"
           />

@@ -2,7 +2,7 @@
 import { cacheDel, getCacheBackend } from '../_lib/redis.js';
 import { applyApiSecurityHeaders, sanitizeClass } from '../_lib/security.js';
 
-const ALL_CLASSES = ['all', '6th', '7th', '8th', '9th', '10th'];
+const ALL_CLASSES = ['all', '4th', '5th', '6th', '7th', '8th', '9th', '10th'];
 
 export default async function handler(req, res) {
   applyApiSecurityHeaders(req, res, 'POST,OPTIONS');

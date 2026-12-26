@@ -1,6 +1,6 @@
 // Backend Input Validation & SQL / PostgREST Injection Protection
 
-export const ALLOWED_CLASSES = new Set(['all', '6th', '7th', '8th', '9th', '10th']);
+export const ALLOWED_CLASSES = new Set(['all', '4th', '5th', '6th', '7th', '8th', '9th', '10th']);
 export const ALLOWED_NOTIFICATION_TYPES = new Set(['exam', 'reminder', 'urgent', 'result', 'general']);
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

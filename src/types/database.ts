@@ -1,5 +1,5 @@
 export type UserRole = 'student' | 'admin' | 'teacher';
-export type StudentClass = '6th' | '7th' | '8th' | '9th' | '10th';
+export type StudentClass = '4th' | '5th' | '6th' | '7th' | '8th' | '9th' | '10th';
 export type ExamStatus = 'draft' | 'published' | 'scheduled' | 'completed' | 'archived';
 export type TimerMode = 'question' | 'exam' | 'none';
 export type NavigationMode = 'both' | 'next_only';

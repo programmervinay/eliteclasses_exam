@@ -182,7 +182,7 @@ export const LeaderboardPage: React.FC = () => {
           >
             All Classes
           </button>
-          {(['10th', '9th', '8th', '7th', '6th'] as StudentClass[]).map((cls) => (
+          {(['10th', '9th', '8th', '7th', '6th', '5th', '4th'] as StudentClass[]).map((cls) => (
             <button
               key={cls}
               type="button"

@@ -21,6 +21,8 @@ export const HomePage: React.FC = () => {
   const { user, isAdmin } = useAuth();
 
   const targetClasses = [
+    { class: 'Class 4th', desc: 'Early foundations in Maths, Science, English & Reasoning' },
+    { class: 'Class 5th', desc: 'Upper primary skill building & concept clarity quizzes' },
     { class: 'Class 6th', desc: 'Foundational concepts in Science, Maths & Social Science' },
     { class: 'Class 7th', desc: 'Core academic assessments with timed MCQs' },
     { class: 'Class 8th', desc: 'Preparation for higher secondary standards' },
@@ -41,7 +43,7 @@ export const HomePage: React.FC = () => {
           
           <div className="inline-flex items-center gap-2 rounded-full border border-brand-200 dark:border-brand-800 bg-white dark:bg-slate-900 px-4 py-1.5 text-xs font-semibold text-brand-700 dark:text-brand-300 shadow-sm mb-6">
             <Sparkles className="h-3.5 w-3.5 text-brand-500" />
-            <span>Official Examination Portal for Classes 6th to 10th</span>
+            <span>Official Examination Portal for Classes 4th to 10th</span>
           </div>
 
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight text-slate-900 dark:text-white max-w-4xl mx-auto leading-tight">
@@ -90,7 +92,7 @@ export const HomePage: React.FC = () => {
           {/* Quick Metrics Badge */}
           <div className="mt-12 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-4xl mx-auto pt-8 border-t border-slate-200/60 dark:border-slate-800/80">
             <div>
-              <p className="text-2xl sm:text-3xl font-black text-brand-600 dark:text-brand-400">6th–10th</p>
+              <p className="text-2xl sm:text-3xl font-black text-brand-600 dark:text-brand-400">4th–10th</p>
               <p className="text-xs text-slate-500 mt-1">Dedicated Standard Classes</p>
             </div>
             <div>

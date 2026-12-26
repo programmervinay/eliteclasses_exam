@@ -298,6 +298,8 @@ export const AdminStudentsPage: React.FC = () => {
             className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300"
           >
             <option value="all">All Classes</option>
+            <option value="4th">Class 4th</option>
+            <option value="5th">Class 5th</option>
             <option value="6th">Class 6th</option>
             <option value="7th">Class 7th</option>
             <option value="8th">Class 8th</option>

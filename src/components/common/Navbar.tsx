@@ -190,7 +190,7 @@ export const Navbar: React.FC = () => {
                 href="#classes"
                 className="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white transition-colors"
               >
-                Classes 6th–10th
+                Classes 4th–10th
               </a>
             </>
           )}

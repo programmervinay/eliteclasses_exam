@@ -80,7 +80,7 @@ export const AdminNotificationsPage: React.FC = () => {
   };
 
   const applyTemplate = (type: 'exam' | 'reminder' | 'result') => {
-    const classLabel = targetClass === 'all' ? 'All Classes (6th-10th)' : `Class ${targetClass}`;
+    const classLabel = targetClass === 'all' ? 'All Classes (4th-10th)' : `Class ${targetClass}`;
     if (type === 'exam') {
       setTitle(`📢 New Examination Live for ${classLabel}`);
       setMessage(`Dear ${classLabel} students, a new examination has been published. Please log in to Elite_Classes to attempt it.`);
@@ -167,7 +167,7 @@ export const AdminNotificationsPage: React.FC = () => {
     }
   };
 
-  const targetLabel = targetClass === 'all' ? 'All Classes (6th-10th)' : `Class ${targetClass}`;
+  const targetLabel = targetClass === 'all' ? 'All Classes (4th-10th)' : `Class ${targetClass}`;
   const whatsappBroadcastText = 
     `📢 *ELITE_CLASSES — NOTIFICATION*\n` +
     `_Powered by ${APP_CONFIG.creator}_\n\n` +
@@ -294,7 +294,9 @@ export const AdminNotificationsPage: React.FC = () => {
                       <option value="8th">Class 8th Students</option>
                       <option value="7th">Class 7th Students</option>
                       <option value="6th">Class 6th Students</option>
-                      <option value="all">📢 All Classes (6th to 10th)</option>
+                      <option value="5th">Class 5th Students</option>
+                      <option value="4th">Class 4th Students</option>
+                      <option value="all">📢 All Classes (4th to 10th)</option>
                     </select>
                   </div>
 

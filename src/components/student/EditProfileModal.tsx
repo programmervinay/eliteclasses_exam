@@ -131,6 +131,8 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                 onChange={(e) => setStudentClass(e.target.value as StudentClass)}
                 className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 pl-10 pr-4 py-2.5 text-xs text-slate-900 dark:text-white focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
               >
+                <option value="4th">Class 4th</option>
+                <option value="5th">Class 5th</option>
                 <option value="6th">Class 6th</option>
                 <option value="7th">Class 7th</option>
                 <option value="8th">Class 8th</option>

@@ -134,6 +134,8 @@ export default async function handler(req, res) {
         .in('endpoint', expiredEndpoints);
       await cacheDel([
         'elite:push_subs:all',
+        'elite:push_subs:4th',
+        'elite:push_subs:5th',
         'elite:push_subs:6th',
         'elite:push_subs:7th',
         'elite:push_subs:8th',
