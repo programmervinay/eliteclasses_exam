@@ -124,12 +124,12 @@ export const HomePage: React.FC = () => {
                   style={{ borderRadius: '62% 38% 46% 54% / 52% 42% 58% 48%' }}
                 >
                   <img
-                    src="/images/vinay-prajapati.jpg"
+                    src="/images/vinay-prajapati.jpg?v=2"
                     alt={`${APP_CONFIG.creator}, Creator and Lead Educator of ${APP_CONFIG.name}`}
-                    width={840}
-                    height={1120}
+                    width={860}
+                    height={1147}
                     decoding="async"
-                    className="h-full w-full object-cover object-top"
+                    className="h-full w-full object-cover object-center"
                   />
                 </div>
               </div>
