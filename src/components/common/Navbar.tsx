@@ -56,9 +56,9 @@ export const Navbar: React.FC = () => {
           {/* Left: Brand + Single-line Shortcuts */}
           <div className="flex items-center gap-4 xl:gap-6 min-w-0">
             <Link to="/" className="flex items-center gap-2.5 group shrink-0">
-              <div className="relative flex h-9 w-9 items-center justify-center rounded-lg overflow-hidden shadow-sm bg-[#760009] border border-[#E1BFBB]/60 dark:border-[#26364A] shrink-0">
+              <div className="relative flex h-9 w-9 items-center justify-center rounded-lg overflow-hidden shadow-sm bg-[#031426] border border-[#E1BFBB]/60 dark:border-[#26364A] shrink-0">
                 <img
-                  src="/icons/icon-192x192.png"
+                  src="/icons/logo.png?v=2"
                   alt="Elite Classes Logo"
                   width={36}
                   height={36}

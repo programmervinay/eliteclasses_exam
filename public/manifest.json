@@ -1,13 +1,13 @@
 {
   "name": "Elite Classes — Examination Portal",
   "short_name": "Elite Classes",
-  "description": "Official Examination & Quiz Platform for Classes 6th to 10th. Powered by Vinay Prajapati.",
+  "description": "Official Examination & Quiz Platform for Classes 4th to 10th. Powered by Vinay Prajapati.",
   "start_url": "/",
   "id": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#031633",
-  "theme_color": "#031633",
+  "background_color": "#031426",
+  "theme_color": "#031426",
   "categories": ["education", "exams", "quiz"],
   "icons": [
     {

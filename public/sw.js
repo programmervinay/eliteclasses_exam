@@ -1,8 +1,9 @@
 // Elite_Classes Service Worker - PWA & Push Notifications
-const CACHE_NAME = 'elite-classes-v4';
+const CACHE_NAME = 'elite-classes-v5';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
+  '/icons/logo.png',
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
   '/icons/apple-touch-icon.png',
