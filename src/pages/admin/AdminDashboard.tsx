@@ -23,14 +23,13 @@ export const AdminDashboard: React.FC = () => {
   const [exams, setExams] = useState<Exam[]>([]);
   const [results, setResults] = useState<ExamResult[]>([]);
   const [suspiciousEvents, setSuspiciousEvents] = useState<SuspiciousEvent[]>([]);
-  const [suspiciousTotalCount, setSuspiciousTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [isExamModalOpen, setIsExamModalOpen] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
     try {
-      const [{ data: stData }, { data: exData }, { data: resData, error: resErr }, { data: spData, error: spErr, count: spCount }] =
+      const [{ data: stData }, { data: exData }, { data: resData, error: resErr }, { data: spData, error: spErr }] =
         await Promise.all([
           supabase.from('profiles').select('*').order('created_at', { ascending: false }),
           supabase.from('exams').select('*, subject:subjects(*)').order('created_at', { ascending: false }),
@@ -41,14 +40,13 @@ export const AdminDashboard: React.FC = () => {
             .limit(10),
           supabase
             .from('suspicious_events')
-            .select('*, student:profiles(*), exam:exams(*)', { count: 'exact' })
+            .select('*, student:profiles(*), exam:exams(*)')
             .order('occurred_at', { ascending: false })
             .limit(5),
         ]);
 
       if (stData) setStudents(stData as Profile[]);
       if (exData) setExams(exData as Exam[]);
-      if (typeof spCount === 'number') setSuspiciousTotalCount(spCount);
 
       const pMap = new Map((stData || []).map((p: any) => [p.id, p]));
       const eMap = new Map((exData || []).map((e: any) => [e.id, e]));
@@ -131,7 +129,7 @@ export const AdminDashboard: React.FC = () => {
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] bg-[#F8F9FF] dark:bg-[#031427]">
-      <AdminSidebar suspiciousCount={suspiciousTotalCount} />
+      <AdminSidebar />
 
       <main className="flex-1 min-w-0 p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
         {/* Page Header */}

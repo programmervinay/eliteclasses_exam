@@ -15,6 +15,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { uploadAvatarImage } from '../../utils/imageUpload';
 import { UserAvatar } from '../common/UserAvatar';
+import { AvatarCropModal } from '../common/AvatarCropModal';
 import type { StudentClass } from '../../types/database';
 
 interface EditProfileModalProps {
@@ -31,6 +32,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
   const [studentClass, setStudentClass] = useState<StudentClass>(profile?.class || '10th');
   const [schoolName, setSchoolName] = useState(profile?.school_name || '');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(profile?.avatar_url || null);
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
 
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -44,6 +46,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
       setStudentClass(profile.class || '10th');
       setSchoolName(profile.school_name || '');
       setAvatarUrl(profile.avatar_url || null);
+      setCropImageSrc(null);
       setErrorMsg(null);
       setSuccessMsg(false);
     }
@@ -51,15 +54,35 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
 
   if (!isOpen) return null;
 
-  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !user) return;
 
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setErrorMsg('Please select a JPG, PNG, or WebP image for your profile photo.');
+      return;
+    }
+
+    setErrorMsg(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (reader.result) {
+        setCropImageSrc(String(reader.result));
+      }
+    };
+    reader.onerror = () => setErrorMsg('Could not read the selected image.');
+    reader.readAsDataURL(file);
+  };
+
+  const handleCropConfirmed = async (croppedFile: File) => {
+    setCropImageSrc(null);
+    if (!user) return;
+
     setUploadingPhoto(true);
     setErrorMsg(null);
     try {
-      const uploadedUrl = await uploadAvatarImage(file, user.id);
+      const uploadedUrl = await uploadAvatarImage(croppedFile, user.id);
       setAvatarUrl(uploadedUrl);
     } catch (err: any) {
       setErrorMsg(err.message || 'Could not upload profile photo.');
@@ -293,6 +316,13 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
           </div>
         </form>
       </div>
+      {cropImageSrc && (
+        <AvatarCropModal
+          imageSrc={cropImageSrc}
+          onCancel={() => setCropImageSrc(null)}
+          onConfirm={handleCropConfirmed}
+        />
+      )}
     </div>,
     document.body
   );

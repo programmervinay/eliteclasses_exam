@@ -331,86 +331,39 @@ export const StudentDashboard: React.FC = () => {
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
       
-      {/* Academic Welcome Banner with Student Profile Photo */}
-      <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-[#760009] via-[#8E0E17] to-[#003A5C] p-6 sm:p-7 text-white shadow-md mb-6 border border-[#760009]/40">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+      {/* Clean Academic Welcome Card: Profile Photo, Welcome + Full Name, and Enable Alerts only if disabled */}
+      <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-[#760009] via-[#8E0E17] to-[#003A5C] p-5 sm:p-6 text-white shadow-md mb-6 border border-[#760009]/40">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
-            <button
-              type="button"
-              onClick={() => setIsEditProfileOpen(true)}
-              className="group relative shrink-0 rounded-full focus:outline-none focus:ring-2 focus:ring-white/60"
-              title="Tap to change profile photo"
-            >
-              <UserAvatar
-                name={profile?.full_name || user?.email}
-                avatarUrl={profile?.avatar_url}
-                size="lg"
-                className="border-2 border-white/80 shadow-lg bg-white/15 text-white"
-              />
-              <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[#760009] shadow-sm">
-                <Edit3 className="h-3 w-3" />
-              </span>
-            </button>
+            <UserAvatar
+              name={profile?.full_name || user?.email}
+              avatarUrl={profile?.avatar_url}
+              size="lg"
+              className="border-2 border-white/80 shadow-lg bg-white/15 text-white shrink-0"
+            />
             <div className="min-w-0">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-white/15 text-[11px] font-semibold backdrop-blur-sm mb-1.5 uppercase tracking-wider">
-                <GraduationCap className="h-3.5 w-3.5" />
-                Class {studentClass} Standard
-              </span>
-              <h1 className="font-headline text-2xl sm:text-[26px] font-bold tracking-tight truncate">
-                Welcome back, {profile?.full_name || 'Student'}!
-              </h1>
-              <p className="mt-1 text-xs sm:text-sm text-white/80 max-w-xl">
-                {profile?.school_name ? `${profile.school_name} · ` : ''}
-                Track scheduled tests, attempt proctored quizzes, and review verified scorecards.
+              <p className="text-xs sm:text-sm font-medium text-white/80">
+                Welcome,
               </p>
+              <h1 className="font-headline text-2xl sm:text-[26px] font-bold tracking-tight leading-snug break-words">
+                {profile?.full_name || 'Student'}
+              </h1>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {!isInstalled && (
-              <button
-                type="button"
-                onClick={openInstallModal}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#FEF3C7] hover:bg-amber-200 text-[#78350F] px-3.5 py-2 text-xs font-bold transition-colors shadow-sm"
-                title="Install Elite Classes App on your smartphone"
-              >
-                <Smartphone className="h-4 w-4" />
-                <span>Install App</span>
-              </button>
-            )}
-
-            {typeof window !== 'undefined' && 'Notification' in window && Notification.permission !== 'granted' && (
-              <button
-                type="button"
-                onClick={async () => {
-                  await requestWebPushPermission(profile?.class || 'all', user?.id);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white px-3.5 py-2 text-xs font-semibold border border-white/25 transition-colors"
-                title="Enable browser system push notifications"
-              >
-                <Bell className="h-4 w-4" />
-                <span>Enable Alerts</span>
-              </button>
-            )}
-
+          {typeof window !== 'undefined' && 'Notification' in window && Notification.permission !== 'granted' && (
             <button
               type="button"
-              onClick={() => setIsEditProfileOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white text-[#760009] hover:bg-[#EFF4FF] px-3.5 py-2 text-xs font-bold transition-colors shadow-sm"
-              title="Edit your profile photo, name, class, or mobile number"
+              onClick={async () => {
+                await requestWebPushPermission(profile?.class || 'all', user?.id);
+              }}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-white text-[#760009] hover:bg-[#EFF4FF] px-4 py-2 text-xs font-bold transition-colors shadow-sm shrink-0 self-start sm:self-center"
+              title="Enable browser system push notifications"
             >
-              <Edit3 className="h-3.5 w-3.5" />
-              <span>Edit Profile &amp; Photo</span>
+              <Bell className="h-4 w-4" />
+              <span>Enable Alerts</span>
             </button>
-
-            <Link
-              to="/analytics"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 hover:bg-white/25 px-3.5 py-2 text-xs font-semibold text-white border border-white/25 transition-colors"
-            >
-              <BarChart2 className="h-3.5 w-3.5" />
-              <span>Analytics</span>
-            </Link>
-          </div>
+          )}
         </div>
       </div>
 

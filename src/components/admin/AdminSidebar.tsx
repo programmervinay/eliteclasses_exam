@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -13,42 +13,18 @@ import {
   PanelLeft,
   X,
 } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
 
 interface AdminSidebarProps {
   isOpen?: boolean;
   onClose?: () => void;
-  suspiciousCount?: number;
 }
-
-let cachedAlertCount: number | null = null;
 
 export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   isOpen,
   onClose,
-  suspiciousCount,
 }) => {
   const location = useLocation();
   const [internalOpen, setInternalOpen] = useState(false);
-  const [alertBadge, setAlertBadge] = useState<number>(suspiciousCount ?? cachedAlertCount ?? 0);
-
-  useEffect(() => {
-    if (typeof suspiciousCount === 'number') {
-      cachedAlertCount = suspiciousCount;
-      setAlertBadge(suspiciousCount);
-      return;
-    }
-    if (cachedAlertCount !== null) return;
-    supabase
-      .from('suspicious_events')
-      .select('id', { count: 'exact', head: true })
-      .then(({ count }) => {
-        if (typeof count === 'number') {
-          cachedAlertCount = count;
-          setAlertBadge(count);
-        }
-      });
-  }, [suspiciousCount]);
 
   const drawerOpen = isOpen !== undefined ? isOpen : internalOpen;
   const closeDrawer = () => {
@@ -63,12 +39,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     { name: 'Question Bank', path: '/admin/questions', icon: HelpCircle },
     { name: 'Student Accounts', path: '/admin/students', icon: Users },
     { name: 'Results & Scores', path: '/admin/results', icon: Award },
-    {
-      name: 'Suspicious Activity',
-      path: '/admin/suspicious',
-      icon: ShieldAlert,
-      badge: alertBadge > 0 ? alertBadge : undefined,
-    },
+    { name: 'Suspicious Activity', path: '/admin/suspicious', icon: ShieldAlert },
     { name: 'Performance Analytics', path: '/admin/analytics', icon: BarChart3 },
   ];
 
@@ -108,17 +79,6 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                   />
                   <span className="truncate">{item.name}</span>
                 </span>
-                {item.badge !== undefined && (
-                  <span
-                    className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full font-mono text-[11px] font-semibold tabular-nums ${
-                      active
-                        ? 'bg-white/20 text-white'
-                        : 'bg-[#FFDAD6] text-[#93000A] dark:bg-[#93000A]/50 dark:text-[#FFDAD6]'
-                    }`}
-                  >
-                    {item.badge > 99 ? '99+' : item.badge}
-                  </span>
-                )}
               </Link>
             );
           })}

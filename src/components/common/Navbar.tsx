@@ -16,6 +16,7 @@ import {
   Smartphone,
   HelpCircle,
   Award,
+  Camera,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -237,28 +238,35 @@ export const Navbar: React.FC = () => {
         {mobileMenuOpen && (
           <div className="lg:hidden border-t border-[#E1BFBB]/70 dark:border-[#26364A] bg-white dark:bg-[#0B1C30] px-4 pt-3 pb-4 space-y-1">
             {user && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setIsProfileModalOpen(true);
-                }}
-                className="w-full flex items-center gap-3 p-2.5 rounded-xl bg-[#EFF4FF] dark:bg-[#102034] border border-[#E1BFBB]/60 dark:border-[#26364A] mb-3 text-left"
-              >
-                <UserAvatar
-                  name={profile?.full_name || user.email}
-                  avatarUrl={profile?.avatar_url}
-                  size="md"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-[#0B1C30] dark:text-[#D3E4FE] truncate">
-                    {profile?.full_name || user.email?.split('@')[0]}
-                  </p>
-                  <p className="text-[11px] text-[#006399] dark:text-[#94CCFF] font-semibold">
-                    {isAdmin ? 'Teacher / Admin' : `Class ${profile?.class}`} • Tap to edit photo
-                  </p>
+              <div className="mb-3 space-y-2">
+                <div className="w-full flex items-center gap-3 p-2.5 rounded-xl bg-[#EFF4FF] dark:bg-[#102034] border border-[#E1BFBB]/60 dark:border-[#26364A]">
+                  <UserAvatar
+                    name={profile?.full_name || user.email}
+                    avatarUrl={profile?.avatar_url}
+                    size="md"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-[#0B1C30] dark:text-[#D3E4FE] truncate">
+                      {profile?.full_name || user.email?.split('@')[0]}
+                    </p>
+                    <p className="text-[11px] text-[#59413E] dark:text-[#E1BFBB]/75 font-medium">
+                      {isAdmin ? 'Teacher / Admin' : `Class ${profile?.class}`}
+                    </p>
+                  </div>
                 </div>
-              </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setIsProfileModalOpen(true);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold text-[#760009] dark:text-[#FFB4AC] bg-[#FEDAD6]/40 dark:bg-[#93000A]/25 hover:bg-[#FEDAD6]/70 dark:hover:bg-[#93000A]/40 transition-colors"
+                >
+                  <Camera className="h-4 w-4 shrink-0" />
+                  <span>Edit Profile &amp; Photo</span>
+                </button>
+              </div>
             )}
 
             {!isInstalled && (
