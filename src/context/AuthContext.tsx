@@ -123,26 +123,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
+    let active = true;
+    let initialLoadedUserId: string | null = null;
+
     // 1. Initial session check
     supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!active) return;
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
+        initialLoadedUserId = session.user.id;
         const prof = await fetchProfile(session.user.id);
-        setProfile(prof);
+        if (active) setProfile(prof);
         syncSecureSessionCookie(session.access_token);
       } else if (!hasRecoveryUrlParams() && !window.location.search.includes('code=')) {
         clearPasswordRecovery();
       }
-      setLoading(false);
+      if (active) setLoading(false);
     });
 
-    // 2. Auth state change listener
+    // 2. Auth state change listener (skip redundant INITIAL_SESSION duplicate profile fetch)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (!active) return;
+
       if (event === 'PASSWORD_RECOVERY') {
         sessionStorage.setItem(RECOVERY_STORAGE_KEY, '1');
         setIsPasswordRecovery(true);
       } else if (event === 'SIGNED_OUT') {
+        initialLoadedUserId = null;
         clearPasswordRecovery();
         syncSecureSessionCookie(null);
       } else if (event === 'USER_UPDATED') {
@@ -152,16 +160,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
+        if (event === 'INITIAL_SESSION' && initialLoadedUserId === session.user.id) {
+          setLoading(false);
+          return;
+        }
         const prof = await fetchProfile(session.user.id);
-        setProfile(prof);
-        syncSecureSessionCookie(session.access_token);
+        if (active) setProfile(prof);
+        if (event !== 'TOKEN_REFRESHED') {
+          syncSecureSessionCookie(session.access_token);
+        }
       } else {
         setProfile(null);
       }
-      setLoading(false);
+      if (active) setLoading(false);
     });
 
     return () => {
+      active = false;
       subscription.unsubscribe();
     };
   }, []);

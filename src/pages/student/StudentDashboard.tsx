@@ -49,107 +49,142 @@ export const StudentDashboard: React.FC = () => {
   const { isInstalled, openInstallModal } = usePWAInstall();
 
   const studentClass = profile?.class || '10th';
+  const userId = user?.id;
 
   useEffect(() => {
-    const loadDashboardData = async () => {
-      setLoading(true);
-      try {
-        // 0. Clean up finished Daily Quest data from server storage before loading lists
-        if (user) {
-          await cleanupFinishedDailyQuestsForStudent();
-          refreshProfile().catch(() => {});
-        }
+    let active = true;
+    const safeClass = sanitizeClassFilter(studentClass, '10th');
+    const cacheKey = userId ? `elite_dash_v1:${userId}:${safeClass}` : null;
 
-        // 1. Fetch exams & subjects for student's class via authenticated Redis cache (with direct Supabase fallback)
-        const safeClass = sanitizeClassFilter(studentClass, '10th');
-        let loadedFromCache = false;
-        const { data: sessionData } = await supabase.auth.getSession();
-        const accessToken = sessionData.session?.access_token;
-        if (accessToken) {
+    // 1. Instant hydrate from sessionStorage (stale-while-revalidate) so repeat visits show in 0ms
+    let hydratedFromCache = false;
+    if (cacheKey && typeof window !== 'undefined') {
+      try {
+        const raw = sessionStorage.getItem(cacheKey);
+        if (raw) {
+          const cached = JSON.parse(raw);
+          if (Array.isArray(cached?.exams) && Array.isArray(cached?.subjects)) {
+            setExams(cached.exams as Exam[]);
+            setSubjects(cached.subjects as Subject[]);
+            setAttempts((cached.attempts || []) as Attempt[]);
+            setResults((cached.results || []) as ExamResult[]);
+            setDailyQuestCompletions((cached.dailyQuestCompletions || {}) as Record<string, number>);
+            setLoading(false);
+            hydratedFromCache = true;
+          }
+        }
+      } catch {
+        // Ignore corrupted cache
+      }
+    }
+
+    const loadDashboardData = async () => {
+      if (!hydratedFromCache) {
+        setLoading(true);
+      }
+
+      try {
+        // 2. Single parallel round-trip directly to Supabase (eliminates 6-step waterfall & serverless cold start)
+        const examsPromise = supabase
+          .from('exams')
+          .select('*, subject:subjects(id, name, class)')
+          .eq('class', safeClass)
+          .in('status', ['published', 'scheduled', 'completed'])
+          .order('created_at', { ascending: false });
+
+        const subjectsPromise = supabase
+          .from('subjects')
+          .select('id, name, class')
+          .eq('class', safeClass)
+          .order('name');
+
+        const attemptsPromise = userId
+          ? supabase
+              .from('attempts')
+              .select('id, exam_id, status, percentage')
+              .eq('student_id', userId)
+              .order('created_at', { ascending: false })
+          : Promise.resolve({ data: [] as Attempt[] });
+
+        const resultsPromise = userId
+          ? supabase
+              .from('results')
+              .select(
+                'id, exam_id, attempt_id, marks_obtained, total_marks, percentage, correct_count, incorrect_count, result_status, created_at, exam:exams(id, title, subject_id, exam_type, is_daily_bite, max_attempts)'
+              )
+              .eq('student_id', userId)
+              .order('created_at', { ascending: false })
+          : Promise.resolve({ data: [] as ExamResult[] });
+
+        const completionsPromise = userId
+          ? supabase
+              .from('daily_quest_completions')
+              .select('exam_id, attempts_used')
+              .eq('student_id', userId)
+          : Promise.resolve({ data: [] as { exam_id: string; attempts_used: number }[] });
+
+        const [examsRes, subjectsRes, attemptsRes, resultsRes, completionsRes] = await Promise.all([
+          examsPromise,
+          subjectsPromise,
+          attemptsPromise,
+          resultsPromise,
+          completionsPromise,
+        ]);
+
+        if (!active) return;
+
+        const nextExams = (examsRes.data || []) as Exam[];
+        const nextSubjects = (subjectsRes.data || []) as Subject[];
+        const nextAttempts = (attemptsRes.data || []) as Attempt[];
+        const nextResults = (resultsRes.data || []) as ExamResult[];
+
+        const completionMap: Record<string, number> = {};
+        (completionsRes.data || []).forEach((row: any) => {
+          completionMap[row.exam_id] = row.attempts_used || 1;
+        });
+
+        setExams(nextExams);
+        setSubjects(nextSubjects);
+        setAttempts(nextAttempts);
+        setResults(nextResults);
+        setDailyQuestCompletions(completionMap);
+
+        // Save snapshot for instant next render
+        if (cacheKey && typeof window !== 'undefined') {
           try {
-            const cacheRes = await fetch(`/api/cache/exams?class=${encodeURIComponent(safeClass)}`, {
-              headers: {
-                Authorization: `Bearer ${accessToken}`,
-              },
-            });
-            if (cacheRes.ok) {
-              const cachedPayload = await cacheRes.json();
-              if (
-                Array.isArray(cachedPayload?.exams) &&
-                cachedPayload.exams.length > 0 &&
-                Array.isArray(cachedPayload?.subjects) &&
-                cachedPayload.subjects.length > 0
-              ) {
-                setExams(cachedPayload.exams as Exam[]);
-                setSubjects(cachedPayload.subjects as Subject[]);
-                loadedFromCache = true;
-              }
-            }
+            sessionStorage.setItem(
+              cacheKey,
+              JSON.stringify({
+                exams: nextExams,
+                subjects: nextSubjects,
+                attempts: nextAttempts,
+                results: nextResults,
+                dailyQuestCompletions: completionMap,
+                ts: Date.now(),
+              })
+            );
           } catch {
-            // Fallback to direct Supabase query below
+            // Ignore quota errors
           }
         }
 
-        if (!loadedFromCache) {
-          const { data: examsData } = await supabase
-            .from('exams')
-            .select('*, subject:subjects(*)')
-            .eq('class', safeClass)
-            .in('status', ['published', 'scheduled', 'completed'])
-            .order('created_at', { ascending: false });
-
-          if (examsData) setExams(examsData as Exam[]);
-        }
-
-        // 2. Fetch student's attempts, results & daily quest completion records
-        if (user) {
-          const [{ data: attemptsData }, { data: resultsData }, { data: completionData }] =
-            await Promise.all([
-              supabase
-                .from('attempts')
-                .select('*, exam:exams(*)')
-                .eq('student_id', user.id)
-                .order('created_at', { ascending: false }),
-              supabase
-                .from('results')
-                .select('*, exam:exams(*)')
-                .eq('student_id', user.id)
-                .order('created_at', { ascending: false }),
-              supabase
-                .from('daily_quest_completions')
-                .select('exam_id, attempts_used')
-                .eq('student_id', user.id),
-            ]);
-
-          if (attemptsData) setAttempts(attemptsData as Attempt[]);
-          if (resultsData) setResults(resultsData as ExamResult[]);
-
-          const completionMap: Record<string, number> = {};
-          (completionData || []).forEach((row: any) => {
-            completionMap[row.exam_id] = row.attempts_used || 1;
-          });
-          setDailyQuestCompletions(completionMap);
-        }
-
-        // 4. Fetch subjects if not already populated by Redis cache
-        if (!loadedFromCache) {
-          const { data: subjectsData } = await supabase
-            .from('subjects')
-            .select('*')
-            .eq('class', safeClass)
-            .order('name');
-
-          if (subjectsData) setSubjects(subjectsData as Subject[]);
+        // 3. Run Daily Quest cleanup non-blocking in the background (0ms impact on initial render)
+        if (userId) {
+          cleanupFinishedDailyQuestsForStudent().catch(() => {});
         }
       } catch (err) {
         console.error('Error loading student dashboard:', err);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     loadDashboardData();
-  }, [studentClass, user]);
+
+    return () => {
+      active = false;
+    };
+  }, [studentClass, userId]);
 
   if (loading) {
     return <DashboardSkeleton />;
