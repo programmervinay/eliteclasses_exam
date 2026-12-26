@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Save, AlertCircle, ShieldCheck, RotateCcw, Zap, Flame, BookOpen } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { invalidateRedisCache } from '../../utils/security';
@@ -7,9 +8,13 @@ import type { Exam, StudentClass, TimerMode, NavigationMode, ExamStatus, Subject
 interface ExamFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (savedExam?: Exam) => void;
   examToEdit?: Exam | null;
 }
+
+// Module-level subjects cache to avoid re-fetching all 42 subjects on every modal open
+let cachedSubjectsList: Subject[] | null = null;
+let cachedSubjectsAt = 0;
 
 export const ExamFormModal: React.FC<ExamFormModalProps> = ({
   isOpen,
@@ -17,7 +22,7 @@ export const ExamFormModal: React.FC<ExamFormModalProps> = ({
   onSaved,
   examToEdit,
 }) => {
-  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [subjects, setSubjects] = useState<Subject[]>(() => cachedSubjectsList || []);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -43,12 +48,18 @@ export const ExamFormModal: React.FC<ExamFormModalProps> = ({
     'Please read all questions carefully before submitting. Attempt all questions within the allowed time.'
   );
 
-  // Load subjects
+  // Load subjects (use warm 5-min module cache for instant opens)
   useEffect(() => {
+    if (cachedSubjectsList && Date.now() - cachedSubjectsAt < 5 * 60 * 1000) {
+      setSubjects(cachedSubjectsList);
+      return;
+    }
     const fetchSubjects = async () => {
-      const { data } = await supabase.from('subjects').select('*').order('name');
+      const { data } = await supabase.from('subjects').select('id, name, class, created_at').order('name');
       if (data) {
-        setSubjects(data);
+        cachedSubjectsList = data as Subject[];
+        cachedSubjectsAt = Date.now();
+        setSubjects(cachedSubjectsList);
       }
     };
     fetchSubjects();
@@ -161,21 +172,29 @@ export const ExamFormModal: React.FC<ExamFormModalProps> = ({
     };
 
     try {
+      let savedExam: Exam | undefined;
       if (examToEdit) {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('exams')
           .update(payload)
-          .eq('id', examToEdit.id);
+          .eq('id', examToEdit.id)
+          .select('*, subject:subjects(*)')
+          .single();
         if (error) throw error;
+        savedExam = data as Exam;
       } else {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('exams')
-          .insert([payload]);
+          .insert([payload])
+          .select('*, subject:subjects(*)')
+          .single();
         if (error) throw error;
+        savedExam = data as Exam;
       }
 
-      await invalidateRedisCache(['exams'], studentClass);
-      onSaved();
+      // Fire-and-forget Redis cache invalidation (do not block closing the modal)
+      invalidateRedisCache(['exams'], studentClass);
+      onSaved(savedExam);
       onClose();
     } catch (err: any) {
       console.error('Error saving exam:', err);
@@ -187,7 +206,7 @@ export const ExamFormModal: React.FC<ExamFormModalProps> = ({
 
   const filteredSubjects = subjects.filter((s) => s.class === studentClass);
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm overflow-y-auto">
       <div className="relative w-full max-w-2xl rounded-3xl bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 my-8">
         
@@ -709,6 +728,7 @@ export const ExamFormModal: React.FC<ExamFormModalProps> = ({
         </form>
 
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

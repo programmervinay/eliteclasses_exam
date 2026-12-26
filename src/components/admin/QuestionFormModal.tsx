@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Plus,
@@ -24,7 +25,7 @@ interface OptionDraft {
 interface QuestionFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (savedQuestion?: any) => void;
   examId: string;
   questionToEdit?: (Question & { options?: QuestionOption[]; answerKey?: string[] }) | null;
 }
@@ -221,72 +222,75 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
     setErrorMsg(null);
 
     try {
-      // 1. Insert or update question
+      // 1. Insert or update question (parallelize update + old options cleanup on edit)
+      let savedQuestionRow: any = null;
       let qId = questionToEdit?.id;
 
-      if (qId) {
-        const { error: qErr } = await supabase
-          .from('questions')
-          .update({
-            question_text: questionText.trim(),
-            question_type: questionType,
-            marks: Number(marks),
-            negative_marks: Number(negativeMarks),
-            time_limit_seconds: Number(timeLimit),
-            explanation: explanation.trim() || null,
-            image_url: imageUrl.trim() || null,
-          })
-          .eq('id', qId);
-        if (qErr) throw qErr;
+      const questionFields = {
+        question_text: questionText.trim(),
+        question_type: questionType,
+        marks: Number(marks),
+        negative_marks: Number(negativeMarks),
+        time_limit_seconds: Number(timeLimit),
+        explanation: explanation.trim() || null,
+        image_url: imageUrl.trim() || null,
+      };
 
-        // Delete existing options & recreate
-        await supabase.from('question_options').delete().eq('question_id', qId);
+      if (qId) {
+        const [{ data: updatedQ, error: qErr }, { error: delErr }] = await Promise.all([
+          supabase
+            .from('questions')
+            .update(questionFields)
+            .eq('id', qId)
+            .select('*')
+            .single(),
+          supabase.from('question_options').delete().eq('question_id', qId),
+        ]);
+        if (qErr) throw qErr;
+        if (delErr) throw delErr;
+        savedQuestionRow = updatedQ;
       } else {
         const { data: newQ, error: qErr } = await supabase
           .from('questions')
           .insert([
             {
               exam_id: examId,
-              question_text: questionText.trim(),
-              question_type: questionType,
-              marks: Number(marks),
-              negative_marks: Number(negativeMarks),
-              time_limit_seconds: Number(timeLimit),
-              explanation: explanation.trim() || null,
-              image_url: imageUrl.trim() || null,
+              ...questionFields,
               display_order: 99,
             },
           ])
-          .select('id')
+          .select('*')
           .single();
         if (qErr) throw qErr;
         qId = newQ.id;
+        savedQuestionRow = newQ;
       }
 
-      // 2. Insert options (supporting both text and image attachments)
+      // 2. Batch-insert ALL options in a single round-trip (instead of 4 sequential inserts)
+      const optionsPayload = validOptions.map((opt, idx) => ({
+        question_id: qId,
+        option_text: opt.text.trim(),
+        image_url: opt.imageUrl.trim() || null,
+        display_order: idx + 1,
+      }));
+
+      const { data: insertedOptions, error: optErr } = await supabase
+        .from('question_options')
+        .insert(optionsPayload)
+        .select('*')
+        .order('display_order', { ascending: true });
+
+      if (optErr) throw optErr;
+
+      const orderedOptions = (insertedOptions || []).sort(
+        (a: any, b: any) => a.display_order - b.display_order
+      );
       const correctOptionIds: string[] = [];
-
-      for (let i = 0; i < validOptions.length; i++) {
-        const opt = validOptions[i];
-        const { data: optData, error: optErr } = await supabase
-          .from('question_options')
-          .insert([
-            {
-              question_id: qId,
-              option_text: opt.text.trim(),
-              image_url: opt.imageUrl.trim() || null,
-              display_order: i + 1,
-            },
-          ])
-          .select('id')
-          .single();
-
-        if (optErr) throw optErr;
-
-        if (opt.isCorrect && optData) {
-          correctOptionIds.push(optData.id);
+      orderedOptions.forEach((optRow: any, idx: number) => {
+        if (validOptions[idx]?.isCorrect) {
+          correctOptionIds.push(optRow.id);
         }
-      }
+      });
 
       // 3. Upsert answer key
       const { error: keyErr } = await supabase
@@ -301,7 +305,11 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
 
       if (keyErr) throw keyErr;
 
-      onSaved();
+      onSaved({
+        ...savedQuestionRow,
+        options: orderedOptions,
+        answer_key: { question_id: qId, correct_option_ids: correctOptionIds },
+      });
       onClose();
     } catch (err: any) {
       console.error('Error saving question:', err);
@@ -311,7 +319,7 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
     }
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm overflow-y-auto">
       <div className="relative w-full max-w-2xl rounded-3xl bg-white dark:bg-slate-900 p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 my-8 max-h-[90vh] overflow-y-auto">
         
@@ -688,6 +696,7 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
         </form>
 
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

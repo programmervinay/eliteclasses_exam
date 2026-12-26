@@ -449,7 +449,27 @@ export const AdminExamsPage: React.FC = () => {
         <ExamFormModal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
-          onSaved={fetchExams}
+          onSaved={(savedExam) => {
+            if (savedExam) {
+              setExams((prev) => {
+                const exists = prev.some((e) => e.id === savedExam.id);
+                if (exists) {
+                  return prev.map((e) =>
+                    e.id === savedExam.id
+                      ? { ...e, ...savedExam }
+                      : e
+                  );
+                }
+                return [{ ...savedExam, questions: [{ count: 0 }], results: [{ count: 0 }] } as any, ...prev];
+              });
+              showToast(
+                examToEdit ? 'Examination updated.' : 'Examination created!',
+                'success'
+              );
+            } else {
+              fetchExams();
+            }
+          }}
           examToEdit={examToEdit}
         />
 

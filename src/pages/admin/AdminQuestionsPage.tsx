@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { 
   Plus, 
@@ -34,18 +34,19 @@ export const AdminQuestionsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearch = useDebounce(searchQuery, 300);
+  const questionsCacheRef = useRef<Map<string, any[]>>(new Map());
 
   // Modals
   const [isQuestionModalOpen, setIsQuestionModalOpen] = useState(false);
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
   const [questionToEdit, setQuestionToEdit] = useState<any | null>(null);
 
-  // 1. Fetch all exams
+  // 1. Fetch slim exam list for selector
   useEffect(() => {
     const fetchExams = async () => {
       const { data } = await supabase
         .from('exams')
-        .select('*')
+        .select('id, title, class, total_marks, status, created_at')
         .order('created_at', { ascending: false });
 
       if (data && data.length > 0) {
@@ -53,18 +54,26 @@ export const AdminQuestionsPage: React.FC = () => {
         if (!selectedExamId) {
           setSelectedExamId(data[0].id);
         }
+      } else {
+        setLoading(false);
       }
     };
     fetchExams();
   }, []);
 
-  // 2. Fetch questions for selected exam (including options and answer keys)
-  const fetchQuestions = async () => {
+  // 2. Fetch questions for selected exam (with warm per-exam cache for instant switching)
+  const fetchQuestions = async (forceRefresh = false) => {
     if (!selectedExamId) return;
-    setLoading(true);
+
+    const cached = !forceRefresh ? questionsCacheRef.current.get(selectedExamId) : undefined;
+    if (cached) {
+      setQuestions(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
 
     try {
-      // Questions with options and answer keys
       const { data, error } = await supabase
         .from('questions')
         .select('*, options:question_options(*), answer_key:answer_keys(*)')
@@ -72,7 +81,9 @@ export const AdminQuestionsPage: React.FC = () => {
         .order('display_order', { ascending: true });
 
       if (error) throw error;
-      setQuestions(data || []);
+      const rows = data || [];
+      questionsCacheRef.current.set(selectedExamId, rows);
+      setQuestions(rows);
     } catch (err) {
       console.error('Error fetching questions:', err);
     } finally {
@@ -90,7 +101,11 @@ export const AdminQuestionsPage: React.FC = () => {
   const handleDeleteQuestion = async (qId: string) => {
     if (!window.confirm('Delete this question?')) return;
     const previousQuestions = questions;
-    setQuestions((prev) => prev.filter((q) => q.id !== qId));
+    const updated = questions.filter((q) => q.id !== qId);
+    setQuestions(updated);
+    if (selectedExamId) {
+      questionsCacheRef.current.set(selectedExamId, updated);
+    }
     showToast('Question deleted.', 'info');
     try {
       const { error } = await supabase.from('questions').delete().eq('id', qId);
@@ -98,6 +113,9 @@ export const AdminQuestionsPage: React.FC = () => {
     } catch (err: any) {
       console.error('Error deleting question:', err);
       setQuestions(previousQuestions);
+      if (selectedExamId) {
+        questionsCacheRef.current.set(selectedExamId, previousQuestions);
+      }
       showToast(`Failed to delete question: ${err.message || 'Please try again.'}`, 'error');
     }
   };
@@ -341,7 +359,23 @@ export const AdminQuestionsPage: React.FC = () => {
         <QuestionFormModal
           isOpen={isQuestionModalOpen}
           onClose={() => setIsQuestionModalOpen(false)}
-          onSaved={fetchQuestions}
+          onSaved={(savedQ) => {
+            if (savedQ) {
+              setQuestions((prev) => {
+                const exists = prev.some((item) => item.id === savedQ.id);
+                const next = exists
+                  ? prev.map((item) => (item.id === savedQ.id ? savedQ : item))
+                  : [...prev, savedQ];
+                if (selectedExamId) {
+                  questionsCacheRef.current.set(selectedExamId, next);
+                }
+                return next;
+              });
+              showToast(questionToEdit ? 'Question updated!' : 'Question added!', 'success');
+            } else {
+              fetchQuestions(true);
+            }
+          }}
           examId={selectedExamId}
           questionToEdit={questionToEdit}
         />
@@ -350,7 +384,7 @@ export const AdminQuestionsPage: React.FC = () => {
         <BulkImportModal
           isOpen={isBulkModalOpen}
           onClose={() => setIsBulkModalOpen(false)}
-          onImported={fetchQuestions}
+          onImported={() => fetchQuestions(true)}
           examId={selectedExamId}
         />
 
