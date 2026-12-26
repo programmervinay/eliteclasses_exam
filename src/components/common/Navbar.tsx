@@ -173,7 +173,7 @@ export const Navbar: React.FC = () => {
             </button>
 
             {user ? (
-              <div className="flex items-center gap-2 pl-2 border-l border-[#E1BFBB]/70 dark:border-[#26364A]">
+              <div className={`${isAdmin ? 'flex' : 'hidden lg:flex'} items-center gap-2 pl-2 border-l border-[#E1BFBB]/70 dark:border-[#26364A]`}>
                 <button
                   type="button"
                   onClick={() => setIsProfileModalOpen(true)}
@@ -198,7 +198,7 @@ export const Navbar: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E1BFBB] dark:border-[#59413E] bg-white dark:bg-[#102034] h-9 px-2.5 sm:px-3 text-xs font-semibold text-[#BA1A1A] dark:text-[#FFB4AB] hover:bg-[#FFDAD6] hover:text-[#93000A] dark:hover:bg-[#93000A]/40 transition-colors whitespace-nowrap shrink-0"
+                  className={`${isAdmin ? 'inline-flex' : 'hidden lg:inline-flex'} items-center gap-1.5 rounded-lg border border-[#E1BFBB] dark:border-[#59413E] bg-white dark:bg-[#102034] h-9 px-2.5 sm:px-3 text-xs font-semibold text-[#BA1A1A] dark:text-[#FFB4AB] hover:bg-[#FFDAD6] hover:text-[#93000A] dark:hover:bg-[#93000A]/40 transition-colors whitespace-nowrap shrink-0`}
                   title="Log out"
                 >
                   <LogOut className="h-3.5 w-3.5" />
