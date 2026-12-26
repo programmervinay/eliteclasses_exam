@@ -1,5 +1,5 @@
 // Elite_Classes Service Worker - PWA & Push Notifications
-const CACHE_NAME = 'elite-classes-v3';
+const CACHE_NAME = 'elite-classes-v4';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
@@ -46,8 +46,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  const networkReq =
+    event.request.mode === 'navigate'
+      ? new Request(event.request, { cache: 'no-cache' })
+      : event.request;
+
   event.respondWith(
-    fetch(event.request)
+    fetch(networkReq)
       .then((networkResponse) => {
         // Cache successful local responses
         if (
