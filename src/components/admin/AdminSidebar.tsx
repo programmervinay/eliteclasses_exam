@@ -8,6 +8,7 @@ import {
   Award,
   ShieldAlert,
   BarChart3,
+  Trophy,
   ArrowLeft,
   Radio,
   PanelLeft,
@@ -39,6 +40,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     { name: 'Question Bank', path: '/admin/questions', icon: HelpCircle },
     { name: 'Student Accounts', path: '/admin/students', icon: Users },
     { name: 'Results & Scores', path: '/admin/results', icon: Award },
+    { name: 'Leaderboard', path: '/leaderboard', icon: Trophy },
     { name: 'Suspicious Activity', path: '/admin/suspicious', icon: ShieldAlert },
     { name: 'Performance Analytics', path: '/admin/analytics', icon: BarChart3 },
   ];

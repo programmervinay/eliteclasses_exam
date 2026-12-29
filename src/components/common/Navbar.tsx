@@ -101,6 +101,10 @@ export const Navbar: React.FC = () => {
                       <Award className="h-4 w-4 shrink-0" />
                       <span>Results</span>
                     </Link>
+                    <Link to="/leaderboard" className={navLinkClass('/leaderboard')}>
+                      <Trophy className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                      <span>Leaderboard</span>
+                    </Link>
                   </>
                 ) : (
                   <>
@@ -304,6 +308,9 @@ export const Navbar: React.FC = () => {
                     </Link>
                     <Link to="/admin/results" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-medium text-[#0B1C30] dark:text-[#D3E4FE] hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F]">
                       Results &amp; Scores
+                    </Link>
+                    <Link to="/leaderboard" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-amber-700 dark:text-amber-400 hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F]">
+                      Student XP Leaderboard
                     </Link>
                     <Link to="/admin/suspicious" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-medium text-[#B45309] dark:text-amber-400 hover:bg-[#EFF4FF] dark:hover:bg-[#1B2B3F]">
                       Suspicious Activity
