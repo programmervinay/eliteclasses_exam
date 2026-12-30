@@ -1074,7 +1074,7 @@ export const StudentDashboard: React.FC = () => {
       <PromoBannerModal
         isOpen={activePromo === 'new_year_2027'}
         onClose={handleClosePromoBanner}
-        imageSrc="/images/happy-new-year-2027.jpg"
+        imageSrc="/images/happy-new-year-2027.jpg?v=2"
         imageAlt="Happy New Year 2027 wishes from Elite_Classes"
       />
 
