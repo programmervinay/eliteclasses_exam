@@ -28,6 +28,7 @@ import { usePWAInstall } from '../../context/PWAInstallContext';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { requestWebPushPermission } from '../../services/notificationService';
 import { EditProfileModal } from '../../components/student/EditProfileModal';
+import { PromoBannerModal } from '../../components/student/PromoBannerModal';
 import { getStudentLevel } from './LeaderboardPage';
 import { cleanupFinishedDailyQuestsForStudent } from '../../utils/xp';
 import { sanitizeClassFilter } from '../../utils/security';
@@ -46,8 +47,31 @@ export const StudentDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'available' | 'daily_bites' | 'major_exams' | 'completed' | 'all'>('available');
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const [isPromoBannerOpen, setIsPromoBannerOpen] = useState(false);
   const [nowTs, setNowTs] = useState(() => Date.now());
   const { isInstalled, openInstallModal } = usePWAInstall();
+
+  // Show the Class 10th Mega Practice Series poster smoothly once per app session
+  useEffect(() => {
+    const profileClass = String(profile?.class || '').trim();
+    if (profileClass !== '10th' || typeof window === 'undefined') return;
+    const dismissKey = 'elite_class10_mega_series_poster_v1';
+    if (sessionStorage.getItem(dismissKey) === 'dismissed') return;
+
+    const timer = window.setTimeout(() => {
+      setIsPromoBannerOpen(true);
+    }, 280);
+    return () => window.clearTimeout(timer);
+  }, [profile?.class]);
+
+  const handleClosePromoBanner = () => {
+    setIsPromoBannerOpen(false);
+    try {
+      sessionStorage.setItem('elite_class10_mega_series_poster_v1', 'dismissed');
+    } catch {
+      // Ignore storage errors (e.g. private browsing)
+    }
+  };
 
   // Keep scheduled tests flipping live automatically without page refresh
   useEffect(() => {
@@ -981,6 +1005,16 @@ export const StudentDashboard: React.FC = () => {
       <EditProfileModal
         isOpen={isEditProfileOpen}
         onClose={() => setIsEditProfileOpen(false)}
+      />
+
+      {/* Class 10th Mega Practice Series Promotional Poster Popup */}
+      <PromoBannerModal
+        isOpen={isPromoBannerOpen}
+        onClose={handleClosePromoBanner}
+        imageSrc="/images/class10-mega-practice-series.jpg"
+        imageAlt="Class 10th Mega Practice Series starting 1st January 2027"
+        ctaTo="/upcoming-exams"
+        ctaLabel="View Test Schedule"
       />
 
     </div>
