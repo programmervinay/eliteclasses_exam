@@ -50,8 +50,23 @@ export const ExamInstructionsPage: React.FC = () => {
 
         setQuestionCount(count || 0);
 
+        // Block access before scheduled publish time or after closing deadline
+        const typedExam = data as Exam;
+        const publishRaw = typedExam.scheduled_at || typedExam.start_at;
+        if (typedExam.status === 'scheduled' && publishRaw && Date.now() < new Date(publishRaw).getTime()) {
+          const formatted = new Date(publishRaw).toLocaleString('en-IN', {
+            day: 'numeric',
+            month: 'short',
+            hour: 'numeric',
+            minute: '2-digit',
+          });
+          setErrorMsg(`This examination is scheduled and will unlock automatically on ${formatted}.`);
+        } else if (typedExam.end_at && Date.now() > new Date(typedExam.end_at).getTime()) {
+          setErrorMsg('The deadline for this examination has passed.');
+        }
+
         // Block access if this is a finished Daily Quest whose reattempts are over
-        const isDailyBite = Boolean((data as Exam).is_daily_bite || (data as Exam).exam_type === 'daily_bite');
+        const isDailyBite = Boolean(typedExam.is_daily_bite || typedExam.exam_type === 'daily_bite');
         if (isDailyBite && user) {
           const { data: completion } = await supabase
             .from('daily_quest_completions')

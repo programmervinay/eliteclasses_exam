@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Save, AlertCircle, ShieldCheck, RotateCcw, Zap, Flame, BookOpen } from 'lucide-react';
+import { X, Save, AlertCircle, ShieldCheck, RotateCcw, Zap, Flame, BookOpen, CalendarClock } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { invalidateRedisCache } from '../../utils/security';
 import type { Exam, StudentClass, TimerMode, NavigationMode, ExamStatus, Subject } from '../../types/database';
@@ -15,6 +15,22 @@ interface ExamFormModalProps {
 // Module-level subjects cache to avoid re-fetching all 42 subjects on every modal open
 let cachedSubjectsList: Subject[] | null = null;
 let cachedSubjectsAt = 0;
+
+// Helpers to convert cleanly between Postgres UTC ISO strings and <input type="datetime-local"> local time
+const toDatetimeLocalValue = (iso?: string | null): string => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+const fromDatetimeLocalValue = (val: string): string | null => {
+  if (!val) return null;
+  const d = new Date(val);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString();
+};
 
 export const ExamFormModal: React.FC<ExamFormModalProps> = ({
   isOpen,
@@ -34,6 +50,8 @@ export const ExamFormModal: React.FC<ExamFormModalProps> = ({
   const [subjectId, setSubjectId] = useState<string>('');
   const [topic, setTopic] = useState('');
   const [status, setStatus] = useState<ExamStatus>('draft');
+  const [scheduledAt, setScheduledAt] = useState<string>('');
+  const [endAt, setEndAt] = useState<string>('');
   const [durationValue, setDurationValue] = useState<number>(30);
   const [durationUnit, setDurationUnit] = useState<'minutes' | 'seconds'>('minutes');
   const [timerMode, setTimerMode] = useState<TimerMode>('exam');
@@ -74,6 +92,8 @@ export const ExamFormModal: React.FC<ExamFormModalProps> = ({
       setSubjectId(examToEdit.subject_id || '');
       setTopic(examToEdit.topic || '');
       setStatus(examToEdit.status);
+      setScheduledAt(toDatetimeLocalValue(examToEdit.scheduled_at || examToEdit.start_at));
+      setEndAt(toDatetimeLocalValue(examToEdit.end_at));
 
       setTimerMode(examToEdit.timer_mode);
       if (examToEdit.timer_mode === 'question') {
@@ -106,6 +126,8 @@ export const ExamFormModal: React.FC<ExamFormModalProps> = ({
       setStudentClass('10th');
       setTopic('');
       setStatus('published');
+      setScheduledAt('');
+      setEndAt('');
       setTimerMode('exam');
       setDurationUnit('minutes');
       setDurationValue(30);
@@ -140,6 +162,17 @@ export const ExamFormModal: React.FC<ExamFormModalProps> = ({
       return;
     }
 
+    if (status === 'scheduled') {
+      if (!scheduledAt) {
+        setErrorMsg('Please select the publish date & time for this scheduled examination.');
+        return;
+      }
+      if (endAt && new Date(endAt).getTime() <= new Date(scheduledAt).getTime()) {
+        setErrorMsg('Closing deadline must be later than the publish date & time.');
+        return;
+      }
+    }
+
     setLoading(true);
     setErrorMsg(null);
 
@@ -149,6 +182,9 @@ export const ExamFormModal: React.FC<ExamFormModalProps> = ({
       ? Math.max(5, Number(durationValue))
       : Math.max(1, Number(durationValue)) * 60;
 
+    const scheduledIso = status === 'scheduled' ? fromDatetimeLocalValue(scheduledAt) : null;
+    const endIso = status === 'scheduled' ? fromDatetimeLocalValue(endAt) : null;
+
     const payload = {
       title: title.trim(),
       description: description.trim() || null,
@@ -156,6 +192,9 @@ export const ExamFormModal: React.FC<ExamFormModalProps> = ({
       subject_id: subjectId || null,
       topic: topic.trim() || null,
       status,
+      scheduled_at: scheduledIso,
+      start_at: scheduledIso,
+      end_at: endIso,
       duration_seconds: calculatedDurationSeconds,
       timer_mode: timerMode,
       navigation_mode: navigationMode,
@@ -371,6 +410,45 @@ export const ExamFormModal: React.FC<ExamFormModalProps> = ({
               </select>
             </div>
           </div>
+
+          {/* Schedule Date & Time Picker (shown when Status = Scheduled) */}
+          {status === 'scheduled' && (
+            <div className="p-4 rounded-2xl bg-sky-50/80 dark:bg-sky-950/35 border border-sky-200 dark:border-sky-800/80 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-sky-900 dark:text-sky-200">
+                <CalendarClock className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0" />
+                <span>Schedule Auto-Publish Date &amp; Time</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Publish Date &amp; Time *
+                  </label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={scheduledAt}
+                    onChange={(e) => setScheduledAt(e.target.value)}
+                    className="w-full rounded-xl border border-sky-300 dark:border-sky-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:border-sky-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Closing Deadline (Optional)
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={endAt}
+                    min={scheduledAt || undefined}
+                    onChange={(e) => setEndAt(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:border-sky-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+              <p className="text-[11px] text-sky-800/80 dark:text-sky-300/80">
+                Students see this test as <strong>Upcoming</strong> and it unlocks automatically at the scheduled time (your local timezone).
+              </p>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
             <div>

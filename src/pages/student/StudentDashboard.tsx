@@ -46,7 +46,14 @@ export const StudentDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'available' | 'daily_bites' | 'major_exams' | 'completed' | 'all'>('available');
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const [nowTs, setNowTs] = useState(() => Date.now());
   const { isInstalled, openInstallModal } = usePWAInstall();
+
+  // Keep scheduled tests flipping live automatically without page refresh
+  useEffect(() => {
+    const id = setInterval(() => setNowTs(Date.now()), 30000);
+    return () => clearInterval(id);
+  }, []);
 
   const studentClass = profile?.class || '10th';
   const userId = user?.id;
@@ -230,12 +237,41 @@ export const StudentDashboard: React.FC = () => {
     return true;
   });
 
-  // Available if published and attempts made is less than allowed max_attempts
+  // Helper: check scheduled publish window
+  const getExamPublishMs = (exam: Exam): number | null => {
+    const raw = exam.scheduled_at || exam.start_at;
+    if (!raw) return null;
+    const ms = new Date(raw).getTime();
+    return Number.isNaN(ms) ? null : ms;
+  };
+
+  const getExamEndMs = (exam: Exam): number | null => {
+    if (!exam.end_at) return null;
+    const ms = new Date(exam.end_at).getTime();
+    return Number.isNaN(ms) ? null : ms;
+  };
+
+  // Available if published OR scheduled time has arrived (and not past closing deadline)
   const availableExams = filteredExams.filter((exam) => {
-    if (exam.status !== 'published') return false;
+    const endMs = getExamEndMs(exam);
+    if (endMs !== null && nowTs > endMs) return false;
+
+    const isLive =
+      exam.status === 'published' ||
+      (exam.status === 'scheduled' &&
+        (getExamPublishMs(exam) === null || nowTs >= (getExamPublishMs(exam) as number)));
+
+    if (!isLive) return false;
     const count = submittedCountPerExam[exam.id] || 0;
     const allowed = exam.max_attempts || 1;
     return count < allowed;
+  });
+
+  // Upcoming scheduled exams whose publish time is still in the future
+  const upcomingExams = filteredExams.filter((exam) => {
+    if (exam.status !== 'scheduled') return false;
+    const publishMs = getExamPublishMs(exam);
+    return publishMs !== null && nowTs < publishMs;
   });
 
   // Dedicated partitioning for Daily Bites vs Major Exams
@@ -613,7 +649,65 @@ export const StudentDashboard: React.FC = () => {
       {/* Main Content Area */}
       {activeTab === 'available' && (
         <div className="space-y-10">
-          {availableExams.length === 0 ? (
+          {/* Upcoming Scheduled Exams (locked until publish time arrives) */}
+          {upcomingExams.length > 0 && (
+            <div>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 shrink-0">
+                  <Calendar className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                    Upcoming Scheduled Tests ({upcomingExams.length})
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Unlocks automatically at the scheduled date and time.
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {upcomingExams.map((exam) => {
+                  const publishRaw = exam.scheduled_at || exam.start_at;
+                  return (
+                    <div
+                      key={exam.id}
+                      className="rounded-2xl border border-sky-200 dark:border-sky-800/70 bg-sky-50/50 dark:bg-sky-950/25 p-5 flex flex-col justify-between gap-3"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+                            {exam.subject?.name || 'General'}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-sky-600 text-white">
+                            Scheduled
+                          </span>
+                        </div>
+                        <h3 className="text-sm font-bold text-slate-900 dark:text-white line-clamp-2">
+                          {exam.title}
+                        </h3>
+                      </div>
+                      <div className="pt-3 border-t border-sky-200/70 dark:border-sky-800/60 flex items-center justify-between text-[11px] font-semibold text-sky-800 dark:text-sky-300">
+                        <span className="inline-flex items-center gap-1.5 font-mono">
+                          <Clock className="h-3.5 w-3.5" />
+                          {publishRaw
+                            ? new Date(publishRaw).toLocaleString('en-IN', {
+                                day: 'numeric',
+                                month: 'short',
+                                hour: 'numeric',
+                                minute: '2-digit',
+                              })
+                            : 'Soon'}
+                        </span>
+                        <span>{exam.total_marks} Marks</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {availableExams.length === 0 && upcomingExams.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 p-12 text-center bg-white dark:bg-slate-900">
               <CheckCircle className="mx-auto h-12 w-12 text-emerald-500 mb-3" />
               <h3 className="text-base font-bold text-slate-900 dark:text-white">

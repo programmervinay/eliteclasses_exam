@@ -376,18 +376,32 @@ export const AdminExamsPage: React.FC = () => {
 
                         {/* Status Toggle */}
                         <td className="p-4">
-                          <button
-                            type="button"
-                            onClick={() => handleTogglePublish(exam)}
-                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase transition-colors ${
-                              isPublished
-                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 hover:bg-emerald-100'
-                                : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 hover:bg-slate-200'
-                            }`}
-                            title="Click to toggle publish status"
-                          >
-                            {exam.status}
-                          </button>
+                          <div className="flex flex-col items-start gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleTogglePublish(exam)}
+                              className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase transition-colors ${
+                                isPublished
+                                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 hover:bg-emerald-100'
+                                  : exam.status === 'scheduled'
+                                  ? 'bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300 hover:bg-sky-100'
+                                  : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 hover:bg-slate-200'
+                              }`}
+                              title="Click to toggle publish status"
+                            >
+                              {exam.status}
+                            </button>
+                            {exam.status === 'scheduled' && (exam.scheduled_at || exam.start_at) && (
+                              <span className="text-[10px] font-mono text-sky-700 dark:text-sky-300 whitespace-nowrap">
+                                {new Date(exam.scheduled_at || exam.start_at!).toLocaleString('en-IN', {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  hour: 'numeric',
+                                  minute: '2-digit',
+                                })}
+                              </span>
+                            )}
+                          </div>
                         </td>
 
                         {/* Actions */}
