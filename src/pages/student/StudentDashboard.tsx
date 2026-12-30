@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { 
   GraduationCap, 
@@ -36,6 +36,10 @@ import { DashboardSkeleton } from '../../components/common/SkeletonLoaders';
 import { UserAvatar } from '../../components/common/UserAvatar';
 import type { Exam, Attempt, ExamResult, Subject } from '../../types/database';
 
+const NEW_YEAR_2027_END_TS = new Date('2027-01-01T23:59:59+05:30').getTime();
+const NEW_YEAR_DISMISS_KEY = 'elite_new_year_2027_poster_v1';
+const MEGA_SERIES_DISMISS_KEY = 'elite_class10_mega_series_poster_v1';
+
 export const StudentDashboard: React.FC = () => {
   const { profile, user, refreshProfile } = useAuth();
   const [exams, setExams] = useState<Exam[]>([]);
@@ -47,29 +51,88 @@ export const StudentDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'available' | 'daily_bites' | 'major_exams' | 'completed' | 'all'>('available');
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
-  const [isPromoBannerOpen, setIsPromoBannerOpen] = useState(false);
+  const [activePromo, setActivePromo] = useState<'none' | 'new_year_2027' | 'class10_mega_series'>('none');
   const [nowTs, setNowTs] = useState(() => Date.now());
+  const queuedPromoTimerRef = useRef<number | null>(null);
   const { isInstalled, openInstallModal } = usePWAInstall();
 
-  // Show the Class 10th Mega Practice Series poster smoothly once per app session
   useEffect(() => {
-    const profileClass = String(profile?.class || '').trim();
-    if (profileClass !== '10th' || typeof window === 'undefined') return;
-    const dismissKey = 'elite_class10_mega_series_poster_v1';
-    if (sessionStorage.getItem(dismissKey) === 'dismissed') return;
+    return () => {
+      if (queuedPromoTimerRef.current !== null) {
+        window.clearTimeout(queuedPromoTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Queue promotional popups smoothly once per app session:
+  // 1) Happy New Year 2027 poster for ALL students through end of 1 Jan 2027 IST
+  // 2) Class 10th Mega Practice Series poster for Class 10th students only
+  useEffect(() => {
+    if (!profile?.class || typeof window === 'undefined') return;
+    const profileClass = String(profile.class).trim();
+
+    let isNewYearActive = false;
+    let isNewYearDismissed = false;
+    let isMegaDismissed = false;
+    try {
+      isNewYearActive = Date.now() <= NEW_YEAR_2027_END_TS;
+      isNewYearDismissed = sessionStorage.getItem(NEW_YEAR_DISMISS_KEY) === 'dismissed';
+      isMegaDismissed = sessionStorage.getItem(MEGA_SERIES_DISMISS_KEY) === 'dismissed';
+    } catch {
+      isNewYearActive = Date.now() <= NEW_YEAR_2027_END_TS;
+    }
+
+    const nextPromo =
+      isNewYearActive && !isNewYearDismissed
+        ? 'new_year_2027'
+        : profileClass === '10th' && !isMegaDismissed
+        ? 'class10_mega_series'
+        : 'none';
+
+    if (nextPromo === 'none') return;
 
     const timer = window.setTimeout(() => {
-      setIsPromoBannerOpen(true);
+      setActivePromo(nextPromo);
     }, 280);
     return () => window.clearTimeout(timer);
   }, [profile?.class]);
 
   const handleClosePromoBanner = () => {
-    setIsPromoBannerOpen(false);
+    const closingPromo = activePromo;
+    setActivePromo('none');
+
     try {
-      sessionStorage.setItem('elite_class10_mega_series_poster_v1', 'dismissed');
+      if (closingPromo === 'new_year_2027') {
+        sessionStorage.setItem(NEW_YEAR_DISMISS_KEY, 'dismissed');
+      } else if (closingPromo === 'class10_mega_series') {
+        sessionStorage.setItem(MEGA_SERIES_DISMISS_KEY, 'dismissed');
+      }
     } catch {
       // Ignore storage errors (e.g. private browsing)
+    }
+
+    // For Class 10th students, smoothly show the Mega Practice Series poster
+    // right after the Happy New Year poster finishes its exit transition.
+    if (
+      closingPromo === 'new_year_2027' &&
+      String(profile?.class || '').trim() === '10th' &&
+      typeof window !== 'undefined'
+    ) {
+      let isMegaDismissed = false;
+      try {
+        isMegaDismissed = sessionStorage.getItem(MEGA_SERIES_DISMISS_KEY) === 'dismissed';
+      } catch {
+        // Ignore storage errors
+      }
+      if (!isMegaDismissed) {
+        if (queuedPromoTimerRef.current !== null) {
+          window.clearTimeout(queuedPromoTimerRef.current);
+        }
+        queuedPromoTimerRef.current = window.setTimeout(() => {
+          queuedPromoTimerRef.current = null;
+          setActivePromo('class10_mega_series');
+        }, 380);
+      }
     }
   };
 
@@ -1007,9 +1070,16 @@ export const StudentDashboard: React.FC = () => {
         onClose={() => setIsEditProfileOpen(false)}
       />
 
-      {/* Class 10th Mega Practice Series Promotional Poster Popup */}
+      {/* Promotional Poster Popup Queue */}
       <PromoBannerModal
-        isOpen={isPromoBannerOpen}
+        isOpen={activePromo === 'new_year_2027'}
+        onClose={handleClosePromoBanner}
+        imageSrc="/images/happy-new-year-2027.jpg"
+        imageAlt="Happy New Year 2027 wishes from Elite_Classes"
+      />
+
+      <PromoBannerModal
+        isOpen={activePromo === 'class10_mega_series'}
         onClose={handleClosePromoBanner}
         imageSrc="/images/class10-mega-practice-series.jpg"
         imageAlt="Class 10th Mega Practice Series starting 1st January 2027"
