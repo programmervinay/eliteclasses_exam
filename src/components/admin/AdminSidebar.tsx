@@ -46,7 +46,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   ];
 
   const content = (
-    <aside className="w-60 shrink-0 border-r border-[#E1BFBB]/80 dark:border-[#26364A] bg-white dark:bg-[#0B1C30] flex flex-col justify-between h-full p-4">
+    <aside className="w-60 shrink-0 border-r border-white/60 dark:border-white/[0.08] bg-white/72 dark:bg-[#081526]/68 backdrop-blur-xl flex flex-col justify-between h-full p-4">
       <div className="space-y-4">
         <div className="px-3 py-2.5 rounded-lg bg-[#EFF4FF] dark:bg-[#102034] border border-[#E1BFBB]/70 dark:border-[#26364A]">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#760009] dark:text-[#FFB4AC]">

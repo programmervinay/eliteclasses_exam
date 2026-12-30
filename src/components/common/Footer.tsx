@@ -4,7 +4,7 @@ import { APP_CONFIG } from '../../lib/supabase';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="w-full border-t border-[#E1BFBB]/80 dark:border-[#26364A] bg-white dark:bg-[#0B1C30] px-4 sm:px-6 py-5 text-[#59413E] dark:text-[#D3E4FE]/75">
+    <footer className="w-full border-t border-white/60 dark:border-white/[0.08] bg-white/70 dark:bg-[#071525]/70 backdrop-blur-xl px-4 sm:px-6 py-5 text-[#59413E] dark:text-[#D3E4FE]/75">
       <div className="mx-auto max-w-[1440px] flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
           <span className="font-headline text-sm font-bold text-[#0B1C30] dark:text-[#D3E4FE]">

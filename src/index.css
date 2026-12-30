@@ -13,12 +13,111 @@
     overflow-x: hidden;
   }
   body {
-    @apply bg-[#F8F9FF] text-[#0B1C30] antialiased selection:bg-[#760009] selection:text-white dark:bg-[#031427] dark:text-[#D3E4FE];
+    @apply bg-[#F4F6FC] text-[#0B1C30] antialiased selection:bg-[#760009] selection:text-white dark:bg-[#031120] dark:text-[#D3E4FE];
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
   h1, h2, h3, h4 {
     font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
   }
+}
+
+@layer components {
+  /* Layered frosted glass card surface */
+  .glass-surface {
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(18px) saturate(145%);
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 14px 36px -22px rgba(11, 28, 48, 0.22);
+  }
+  .dark .glass-surface {
+    background: rgba(11, 28, 48, 0.66);
+    border: 1px solid rgba(148, 204, 255, 0.12);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 20px 44px -22px rgba(0, 0, 0, 0.72);
+  }
+
+  /* Higher-elevation layered glass for Auth cards & focal panels */
+  .glass-surface-elevated {
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(26px) saturate(160%);
+    -webkit-backdrop-filter: blur(26px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 0 rgba(118, 0, 9, 0.05),
+      0 30px 70px -30px rgba(11, 28, 48, 0.30);
+  }
+  .dark .glass-surface-elevated {
+    background: rgba(8, 22, 39, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      0 32px 80px -28px rgba(0, 0, 0, 0.82);
+  }
+
+  /* Recessed frosted glass input */
+  .glass-input {
+    background: rgba(248, 249, 255, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.38);
+    transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+  }
+  .glass-input:focus {
+    background: rgba(255, 255, 255, 0.95);
+    border-color: #006399;
+    box-shadow: 0 0 0 3px rgba(0, 99, 153, 0.14);
+    outline: none;
+  }
+  .dark .glass-input {
+    background: rgba(16, 32, 52, 0.62);
+    border: 1px solid rgba(148, 204, 255, 0.16);
+    color: #eaf1ff;
+  }
+  .dark .glass-input:focus {
+    background: rgba(16, 32, 52, 0.90);
+    border-color: #94ccff;
+    box-shadow: 0 0 0 3px rgba(148, 204, 255, 0.16);
+    outline: none;
+  }
+}
+
+/* Subtle ambient light drift (isolated on fixed background layer — never traps modals) */
+@keyframes ambientDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -14px, 0) scale(1.06);
+  }
+}
+
+.ambient-orb {
+  animation: ambientDrift 16s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Button progress bar luminous sweep */
+@keyframes progressSweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.btn-progress-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.24) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  background-size: 200% 100%;
+  animation: progressSweep 1.35s linear infinite;
 }
 
 /* Smooth page & modal fade transitions (without transform so fixed/sticky portals stay bound to viewport) */
@@ -36,7 +135,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-page-enter {
+  .animate-page-enter,
+  .ambient-orb,
+  .btn-progress-shimmer {
     animation: none;
   }
   html {

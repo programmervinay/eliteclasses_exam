@@ -252,8 +252,12 @@ export const ResetPasswordPage: React.FC = () => {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-10 bg-[#F8F9FF] dark:bg-[#031427]">
-      <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0B1C30] p-6 sm:p-8 shadow-xl border border-[#E1BFBB]/70 dark:border-[#26364A]">
+    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-10 overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 h-80 w-[560px] rounded-full bg-gradient-to-r from-[#760009]/20 via-[#006399]/18 to-[#D97706]/12 blur-3xl dark:from-[#991B1B]/35 dark:via-[#006399]/28 dark:to-[#B45309]/18"
+      />
+      <div className="relative z-10 w-full max-w-md rounded-2xl glass-surface-elevated p-6 sm:p-8">
         {/* Header */}
         <div className="text-center mb-5">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#760009]/10 dark:bg-[#94CCFF]/15 text-[#760009] dark:text-[#94CCFF] mb-3 border border-[#760009]/15 dark:border-[#94CCFF]/20">

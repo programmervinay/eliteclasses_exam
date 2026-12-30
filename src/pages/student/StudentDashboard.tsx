@@ -476,7 +476,7 @@ export const StudentDashboard: React.FC = () => {
       </div>
 
       {/* XP Points & Leaderboard Spotlight */}
-      <div className="rounded-xl bg-white dark:bg-[#102034] border border-[#E1BFBB]/80 dark:border-[#26364A] p-4 sm:p-5 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+      <div className="rounded-xl glass-surface p-4 sm:p-5 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#FEF3C7] text-[#B45309] dark:bg-amber-950/60 dark:text-amber-300 shrink-0">
             <Zap className="h-6 w-6 fill-current" />
@@ -514,7 +514,7 @@ export const StudentDashboard: React.FC = () => {
 
       {/* KPI Stats Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div className="rounded-xl border border-[#E1BFBB]/80 dark:border-[#26364A] bg-white dark:bg-[#102034] p-4 sm:p-5 shadow-sm">
+        <div className="rounded-xl glass-surface p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-[#59413E] dark:text-[#E1BFBB]/80 uppercase tracking-wider">Available</span>
             <div className="p-2 rounded-lg bg-[#EFF4FF] dark:bg-[#1B2B3F] text-[#006399] dark:text-[#94CCFF]">
@@ -527,7 +527,7 @@ export const StudentDashboard: React.FC = () => {
           <span className="text-xs text-[#59413E]/80 dark:text-[#D3E4FE]/60">Ready to attempt</span>
         </div>
 
-        <div className="rounded-xl border border-[#E1BFBB]/80 dark:border-[#26364A] bg-white dark:bg-[#102034] p-4 sm:p-5 shadow-sm">
+        <div className="rounded-xl glass-surface p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-[#59413E] dark:text-[#E1BFBB]/80 uppercase tracking-wider">Completed</span>
             <div className="p-2 rounded-lg bg-[#DCFCE7] dark:bg-emerald-950/70 text-[#15803D] dark:text-emerald-300">
@@ -540,7 +540,7 @@ export const StudentDashboard: React.FC = () => {
           <span className="text-xs text-[#59413E]/80 dark:text-[#D3E4FE]/60">Evaluated tests</span>
         </div>
 
-        <div className="rounded-xl border border-[#E1BFBB]/80 dark:border-[#26364A] bg-white dark:bg-[#102034] p-4 sm:p-5 shadow-sm">
+        <div className="rounded-xl glass-surface p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-[#59413E] dark:text-[#E1BFBB]/80 uppercase tracking-wider">Average</span>
             <div className="p-2 rounded-lg bg-[#FEDAD6] dark:bg-[#59413E]/60 text-[#760009] dark:text-[#FFB4AC]">
@@ -553,7 +553,7 @@ export const StudentDashboard: React.FC = () => {
           <span className="text-xs text-[#59413E]/80 dark:text-[#D3E4FE]/60">Overall score</span>
         </div>
 
-        <div className="rounded-xl border border-[#E1BFBB]/80 dark:border-[#26364A] bg-white dark:bg-[#102034] p-4 sm:p-5 shadow-sm">
+        <div className="rounded-xl glass-surface p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-[#59413E] dark:text-[#E1BFBB]/80 uppercase tracking-wider">Top Score</span>
             <div className="p-2 rounded-lg bg-[#FEF3C7] dark:bg-amber-950/70 text-[#B45309] dark:text-amber-300">

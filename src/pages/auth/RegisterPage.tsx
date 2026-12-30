@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { 
   GraduationCap, 
@@ -7,13 +7,13 @@ import {
   Phone, 
   School, 
   Lock, 
-  ArrowRight, 
   AlertCircle, 
   ShieldCheck, 
   KeyRound 
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { APP_CONFIG } from '../../lib/supabase';
+import { ProgressButton } from '../../components/common/ProgressButton';
 import type { StudentClass } from '../../types/database';
 
 export const RegisterPage: React.FC = () => {
@@ -30,10 +30,21 @@ export const RegisterPage: React.FC = () => {
   const [teacherCode, setTeacherCode] = useState('');
 
   const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [stageLabel, setStageLabel] = useState('Creating account...');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const timerRef = useRef<number[]>([]);
 
   const { register } = useAuth();
   const navigate = useNavigate();
+
+  const clearTimers = () => {
+    timerRef.current.forEach((id) => window.clearTimeout(id));
+    timerRef.current = [];
+  };
+
+  useEffect(() => () => clearTimers(), []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,7 +74,22 @@ export const RegisterPage: React.FC = () => {
       }
     }
 
+    clearTimers();
+    setDone(false);
     setLoading(true);
+    setProgress(16);
+    setStageLabel('Validating details...');
+
+    timerRef.current.push(
+      window.setTimeout(() => {
+        setProgress(48);
+        setStageLabel('Creating account...');
+      }, 300),
+      window.setTimeout(() => {
+        setProgress(80);
+        setStageLabel('Setting up your profile...');
+      }, 850)
+    );
 
     const { error } = await register({
       fullName: fullName.trim(),
@@ -76,22 +102,38 @@ export const RegisterPage: React.FC = () => {
       teacherCode: teacherCode.trim() || undefined,
     });
 
-    setLoading(false);
+    clearTimers();
 
     if (error) {
+      setLoading(false);
+      setProgress(0);
       setErrorMsg(error.message || 'Registration failed. An account with this email may already exist.');
-    } else {
-      if (isTeacher || email.trim().toLowerCase() === 'gitwala.vinay@gmail.com') {
-        navigate('/admin');
-      } else {
-        navigate('/dashboard');
-      }
+      return;
     }
+
+    setProgress(100);
+    setStageLabel('Account ready!');
+    setLoading(false);
+    setDone(true);
+
+    timerRef.current.push(
+      window.setTimeout(() => {
+        if (isTeacher || email.trim().toLowerCase() === 'gitwala.vinay@gmail.com') {
+          navigate('/admin');
+        } else {
+          navigate('/dashboard');
+        }
+      }, 300)
+    );
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center p-4 bg-slate-50 dark:bg-slate-950 py-10">
-      <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 p-8 shadow-xl border border-slate-200/80 dark:border-slate-800">
+    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-10 overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 h-96 w-[620px] rounded-full bg-gradient-to-r from-[#760009]/18 via-[#006399]/18 to-[#7C3AED]/14 blur-3xl dark:from-[#991B1B]/32 dark:via-[#006399]/28 dark:to-purple-900/28"
+      />
+      <div className="relative z-10 w-full max-w-lg rounded-2xl glass-surface-elevated p-6 sm:p-8">
         
         <div className="text-center mb-6">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-brand-600 to-indigo-600 text-white shadow-md shadow-brand-500/25 mb-3">
@@ -294,18 +336,17 @@ export const RegisterPage: React.FC = () => {
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className={`w-full mt-3 inline-flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white shadow-md transition-all disabled:opacity-50 ${
-              isTeacher
-                ? 'bg-purple-600 hover:bg-purple-700 shadow-purple-500/25'
-                : 'bg-brand-600 hover:bg-brand-700 shadow-brand-500/25'
-            }`}
-          >
-            <span>{loading ? 'Creating Account...' : isTeacher ? 'Register as Teacher / Admin' : 'Create Student Account'}</span>
-            <ArrowRight className="h-4 w-4" />
-          </button>
+          <div className="pt-2">
+            <ProgressButton
+              loading={loading}
+              done={done}
+              progress={progress}
+              stageLabel={stageLabel}
+              doneLabel={isTeacher ? 'Teacher Account Ready' : 'Account Created — Welcome!'}
+              idleLabel={isTeacher ? 'Register as Teacher / Admin' : 'Create Student Account'}
+              variant={isTeacher ? 'purple' : 'crimson'}
+            />
+          </div>
         </form>
 
         <div className="mt-6 text-center text-xs text-slate-500">
