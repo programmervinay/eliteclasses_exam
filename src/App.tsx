@@ -45,25 +45,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   }, [location.pathname]);
 
   return (
-    <div className="relative flex flex-col min-h-screen w-full max-w-full overflow-x-hidden">
-      {/* Ambient layered light field (hidden during active exam session for distraction-free focus) */}
-      {!isExamSession && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
-        >
-          <div className="ambient-orb absolute -top-36 -left-32 h-[420px] w-[420px] rounded-full bg-[#760009]/[0.11] dark:bg-[#991B1B]/[0.20] blur-[110px]" />
-          <div
-            className="ambient-orb absolute top-12 -right-36 h-[460px] w-[460px] rounded-full bg-[#006399]/[0.12] dark:bg-[#006399]/[0.22] blur-[120px]"
-            style={{ animationDelay: '-6s' }}
-          />
-          <div
-            className="ambient-orb absolute bottom-[-160px] left-1/3 h-[420px] w-[520px] rounded-full bg-[#D97706]/[0.07] dark:bg-[#B45309]/[0.14] blur-[120px]"
-            style={{ animationDelay: '-11s' }}
-          />
-        </div>
-      )}
-
+    <div className="flex flex-col min-h-screen w-full max-w-full overflow-x-hidden">
       {!isExamSession && <Navbar />}
       <div
         key={location.pathname}

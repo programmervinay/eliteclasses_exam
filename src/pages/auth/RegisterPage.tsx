@@ -128,12 +128,8 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-10 overflow-hidden">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 h-96 w-[620px] rounded-full bg-gradient-to-r from-[#760009]/18 via-[#006399]/18 to-[#7C3AED]/14 blur-3xl dark:from-[#991B1B]/32 dark:via-[#006399]/28 dark:to-purple-900/28"
-      />
-      <div className="relative z-10 w-full max-w-lg rounded-2xl glass-surface-elevated p-6 sm:p-8">
+    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center p-4 bg-slate-50 dark:bg-slate-950 py-10">
+      <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 p-8 shadow-xl border border-slate-200/80 dark:border-slate-800">
         
         <div className="text-center mb-6">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-brand-600 to-indigo-600 text-white shadow-md shadow-brand-500/25 mb-3">

@@ -51,7 +51,7 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-white/60 bg-white/75 backdrop-blur-xl shadow-[0_8px_30px_-18px_rgba(11,28,48,0.22)] dark:border-white/[0.08] dark:bg-[#071525]/72 dark:shadow-[0_10px_34px_-18px_rgba(0,0,0,0.75)] transition-colors">
+      <header className="sticky top-0 z-40 w-full border-b border-[#E1BFBB]/80 bg-white/95 backdrop-blur-md dark:border-[#26364A] dark:bg-[#0B1C30]/95 transition-colors">
         <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-3 px-3 sm:px-6">
           {/* Left: Brand + Single-line Shortcuts */}
           <div className="flex items-center gap-4 xl:gap-6 min-w-0">

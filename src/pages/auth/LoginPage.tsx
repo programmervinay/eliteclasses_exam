@@ -77,34 +77,28 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12 overflow-hidden">
-      {/* Focused ambient light halo behind glass auth card */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 h-80 w-[560px] rounded-full bg-gradient-to-r from-[#760009]/20 via-[#006399]/18 to-[#D97706]/14 blur-3xl dark:from-[#991B1B]/35 dark:via-[#006399]/30 dark:to-[#B45309]/20"
-      />
-
-      <div className="relative z-10 w-full max-w-md rounded-2xl glass-surface-elevated p-6 sm:p-8">
+    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center p-4 bg-slate-50 dark:bg-slate-950 py-10">
+      <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 p-8 shadow-xl border border-slate-200/80 dark:border-slate-800">
         <div className="text-center mb-6">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl overflow-hidden bg-[#031426] border border-white/60 dark:border-white/15 shadow-lg shadow-[#031426]/20 mb-4">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl overflow-hidden bg-[#031426] shadow-md mb-4">
             <img
               src="/icons/logo.png?v=2"
               alt="Elite Classes Logo"
-              width={56}
-              height={56}
+              width={48}
+              height={48}
               className="h-full w-full object-cover"
             />
           </div>
-          <h2 className="font-headline text-2xl font-extrabold tracking-tight text-[#0B1C30] dark:text-white">
+          <h2 className="text-2xl font-black text-slate-900 dark:text-white">
             Sign In to {APP_CONFIG.name}
           </h2>
-          <p className="mt-1 text-xs text-[#59413E] dark:text-[#D3E4FE]/75">
+          <p className="mt-1 text-xs text-slate-500">
             Powered by {APP_CONFIG.creator} • Examination Portal
           </p>
         </div>
 
         {errorMsg && (
-          <div className="mb-5 flex items-center gap-2 rounded-xl bg-[#FFDAD6]/85 dark:bg-[#93000A]/45 p-3 text-xs font-medium text-[#93000A] dark:text-[#FFDAD6] border border-[#BA1A1A]/30 backdrop-blur-sm">
+          <div className="mb-6 flex items-center gap-2 rounded-2xl bg-red-50 dark:bg-red-950/40 p-3.5 text-xs text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
@@ -112,7 +106,7 @@ export const LoginPage: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-[#0B1C30] dark:text-[#D3E4FE] mb-1.5">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Email Address
             </label>
             <div className="relative">
@@ -125,19 +119,19 @@ export const LoginPage: React.FC = () => {
                 placeholder="name@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-xl glass-input pl-10 pr-3.5 py-2.5 text-sm disabled:opacity-60"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-10 pr-3.5 py-2.5 text-sm focus:border-brand-500 focus:outline-none dark:text-white disabled:opacity-60"
               />
             </div>
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-semibold text-[#0B1C30] dark:text-[#D3E4FE]">
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Password
               </label>
               <Link
                 to="/reset-password"
-                className="text-xs font-semibold text-[#760009] dark:text-[#FFB4AC] hover:underline"
+                className="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline"
               >
                 Forgot Password?
               </Link>
@@ -152,13 +146,13 @@ export const LoginPage: React.FC = () => {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl glass-input pl-10 pr-10 py-2.5 text-sm disabled:opacity-60"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-10 pr-10 py-2.5 text-sm focus:border-brand-500 focus:outline-none dark:text-white disabled:opacity-60"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-3 top-2.5 p-0.5 text-slate-400 hover:text-[#0B1C30] dark:hover:text-white"
+                className="absolute right-3 top-2.5 p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -178,11 +172,11 @@ export const LoginPage: React.FC = () => {
           </div>
         </form>
 
-        <div className="mt-6 pt-4 border-t border-[#E1BFBB]/45 dark:border-white/[0.08] text-center text-xs text-[#59413E] dark:text-[#D3E4FE]/75">
+        <div className="mt-6 text-center text-xs text-slate-500">
           New Student?{' '}
           <Link
             to="/register"
-            className="font-bold text-[#006399] dark:text-[#94CCFF] hover:underline"
+            className="font-bold text-brand-600 dark:text-brand-400 hover:underline"
           >
             Register Student Account
           </Link>

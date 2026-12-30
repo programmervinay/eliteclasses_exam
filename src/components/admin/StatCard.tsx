@@ -32,7 +32,7 @@ export const StatCard: React.FC<StatCardProps> = ({
   };
 
   return (
-    <article className="h-full rounded-xl glass-surface p-4 sm:p-5 flex flex-col justify-between gap-2 transition-all hover:border-[#006399]/50 dark:hover:border-[#94CCFF]/40">
+    <article className="h-full rounded-xl border border-[#E1BFBB]/80 dark:border-[#26364A] bg-white dark:bg-[#102034] p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-2 transition-colors hover:border-[#006399]/50 dark:hover:border-[#94CCFF]/40">
       <header className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-[#59413E] dark:text-[#E1BFBB]/80">
           {title}
