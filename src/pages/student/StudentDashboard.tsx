@@ -20,8 +20,7 @@ import {
   Edit3,
   Flame,
   Sparkles,
-  Smartphone,
-  ChevronDown
+  Smartphone
 } from 'lucide-react';
 import { supabase, APP_CONFIG } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
@@ -47,7 +46,6 @@ export const StudentDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'available' | 'daily_bites' | 'major_exams' | 'completed' | 'all'>('available');
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
-  const [upcomingExpanded, setUpcomingExpanded] = useState(false);
   const [nowTs, setNowTs] = useState(() => Date.now());
   const { isInstalled, openInstallModal } = usePWAInstall();
 
@@ -571,105 +569,49 @@ export const StudentDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Collapsible Upcoming Exams Section (placed above Available/Category tabs) */}
+      {/* Upcoming Exams Bar (only visible when scheduled exams exist; opens dedicated /upcoming-exams page) */}
       {upcomingExams.length > 0 && (
-        <div className="mb-6 rounded-xl border border-sky-200 dark:border-sky-800/70 bg-sky-50/70 dark:bg-[#0D1E33] overflow-hidden shadow-sm">
-          <button
-            type="button"
-            onClick={() => setUpcomingExpanded((prev) => !prev)}
-            aria-expanded={upcomingExpanded}
-            className="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-sky-100/60 dark:hover:bg-[#132944] transition-colors"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 shrink-0">
-                <Calendar className="h-4 w-4" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-bold text-[#0B1C30] dark:text-[#D3E4FE]">
-                    Upcoming Exams
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-sky-600 text-white">
-                    {upcomingExams.length}
-                  </span>
-                </div>
-                <p className="text-[11px] text-sky-800/85 dark:text-sky-300/80 truncate mt-0.5">
-                  Next: <strong className="font-semibold">{upcomingExams[0].title}</strong>
-                  {(upcomingExams[0].scheduled_at || upcomingExams[0].start_at) && (
-                    <span className="font-mono">
-                      {' '}·{' '}
-                      {new Date(
-                        upcomingExams[0].scheduled_at || upcomingExams[0].start_at!
-                      ).toLocaleString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        hour: 'numeric',
-                        minute: '2-digit',
-                      })}
-                    </span>
-                  )}
-                </p>
-              </div>
+        <Link
+          to="/upcoming-exams"
+          className="mb-6 rounded-xl border border-sky-200 dark:border-sky-800/70 bg-sky-50/70 dark:bg-[#0D1E33] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-sky-100/70 dark:hover:bg-[#132944] transition-colors shadow-sm"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 shrink-0">
+              <Calendar className="h-4 w-4" />
             </div>
-
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-sky-700 dark:text-sky-300 shrink-0">
-              <span className="hidden sm:inline">
-                {upcomingExpanded ? 'Hide' : 'View All'}
-              </span>
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white dark:bg-[#1B2B3F] border border-sky-200 dark:border-sky-800/80">
-                <ChevronDown
-                  className={`h-4 w-4 transition-transform duration-200 ${
-                    upcomingExpanded ? 'rotate-180' : ''
-                  }`}
-                />
-              </span>
-            </span>
-          </button>
-
-          {upcomingExpanded && (
-            <div className="px-4 sm:px-5 pb-5 pt-2 border-t border-sky-200/70 dark:border-sky-800/60">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                {upcomingExams.map((exam) => {
-                  const publishRaw = exam.scheduled_at || exam.start_at;
-                  return (
-                    <div
-                      key={exam.id}
-                      className="rounded-xl border border-sky-200 dark:border-sky-800/70 bg-white dark:bg-[#102034] p-4 flex flex-col justify-between gap-2.5"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/70">
-                            {exam.subject?.name || 'General'}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-sky-600 text-white">
-                            Scheduled
-                          </span>
-                        </div>
-                        <h3 className="text-sm font-bold text-[#0B1C30] dark:text-white line-clamp-2">
-                          {exam.title}
-                        </h3>
-                      </div>
-                      <div className="pt-2.5 border-t border-slate-100 dark:border-[#26364A] flex items-center justify-between text-[11px] font-semibold text-sky-800 dark:text-sky-300">
-                        <span className="inline-flex items-center gap-1.5 font-mono">
-                          <Clock className="h-3.5 w-3.5" />
-                          {publishRaw
-                            ? new Date(publishRaw).toLocaleString('en-IN', {
-                                day: 'numeric',
-                                month: 'short',
-                                hour: 'numeric',
-                                minute: '2-digit',
-                              })
-                            : 'Soon'}
-                        </span>
-                        <span className="font-mono">{exam.total_marks} Marks</span>
-                      </div>
-                    </div>
-                  );
-                })}
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-sm font-bold text-[#0B1C30] dark:text-[#D3E4FE]">
+                  Upcoming Exams
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-sky-600 text-white">
+                  {upcomingExams.length}
+                </span>
               </div>
+              <p className="text-[11px] text-sky-800/85 dark:text-sky-300/80 truncate mt-0.5">
+                Next: <strong className="font-semibold">{upcomingExams[0].title}</strong>
+                {(upcomingExams[0].scheduled_at || upcomingExams[0].start_at) && (
+                  <span className="font-mono">
+                    {' '}·{' '}
+                    {new Date(
+                      upcomingExams[0].scheduled_at || upcomingExams[0].start_at!
+                    ).toLocaleString('en-IN', {
+                      day: 'numeric',
+                      month: 'short',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })}
+                  </span>
+                )}
+              </p>
             </div>
-          )}
-        </div>
+          </div>
+
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 dark:text-sky-300 shrink-0">
+            <span className="hidden sm:inline">View Schedule</span>
+            <ArrowRight className="h-4 w-4" />
+          </span>
+        </Link>
       )}
 
       {/* Subject Filter Bar & Category Tabs */}

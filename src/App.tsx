@@ -24,6 +24,7 @@ import { ExamResultPage } from './pages/student/ExamResultPage';
 import { AttemptReviewPage } from './pages/student/AttemptReviewPage';
 import { StudentAnalyticsPage } from './pages/student/StudentAnalyticsPage';
 import { LeaderboardPage } from './pages/student/LeaderboardPage';
+import { UpcomingExamsPage } from './pages/student/UpcomingExamsPage';
 
 // Admin Pages
 import { AdminDashboard } from './pages/admin/AdminDashboard';
@@ -119,6 +120,14 @@ export const App: React.FC = () => {
                 element={
                   <ProtectedRoute>
                     <LeaderboardPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/upcoming-exams"
+                element={
+                  <ProtectedRoute>
+                    <UpcomingExamsPage />
                   </ProtectedRoute>
                 }
               />
