@@ -9,13 +9,13 @@ import {
   Clock,
   MessageSquare,
   Plus,
-  Minus,
   GraduationCap,
   CheckCircle2,
   BookOpen,
 } from 'lucide-react';
 import { APP_CONFIG, supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { Reveal } from '../components/common/Reveal';
 
 interface PlatformStats {
   students: number;
@@ -108,31 +108,43 @@ export const HomePage: React.FC = () => {
         <div className="mx-auto max-w-[1440px] grid grid-cols-1 lg:grid-cols-12 items-stretch min-h-[520px] lg:h-[620px] xl:h-[660px]">
           {/* Left Editorial Copy */}
           <div className="lg:col-span-6 flex flex-col justify-center px-5 sm:px-10 lg:px-16 py-12 sm:py-16 lg:py-12 z-10">
-            <div className="inline-flex items-center gap-2 self-start mb-6 px-3.5 py-1.5 rounded-full border border-[#D8D4CC] dark:border-[#2C2B28] bg-[#FAF9F6] dark:bg-[#171715] text-[11px] font-semibold tracking-wide text-[#57534E] dark:text-[#C8C3B8]">
+            <div
+              style={{ '--hero-delay': '40ms' } as React.CSSProperties}
+              className="hero-stagger inline-flex items-center gap-2 self-start mb-6 px-3.5 py-1.5 rounded-full border border-[#D8D4CC] dark:border-[#2C2B28] bg-[#FAF9F6] dark:bg-[#171715] text-[11px] font-semibold tracking-wide text-[#57534E] dark:text-[#C8C3B8]"
+            >
               <span className="h-1.5 w-1.5 rounded-full bg-[#760009] dark:bg-[#FF8A80]" />
               <span>Classes 4th–10th · IITian from IIT Madras</span>
             </div>
 
-            <h1 className="font-headline text-[40px] sm:text-[54px] lg:text-[62px] font-bold tracking-[-0.035em] leading-[1.03] text-[#141413] dark:text-[#FAF9F6] text-balance max-w-xl">
+            <h1
+              style={{ '--hero-delay': '110ms' } as React.CSSProperties}
+              className="hero-stagger font-headline text-[40px] sm:text-[54px] lg:text-[62px] font-bold tracking-[-0.035em] leading-[1.03] text-[#141413] dark:text-[#FAF9F6] text-balance max-w-xl"
+            >
               Better results for ambitious students
             </h1>
 
-            <p className="mt-5 text-[15px] sm:text-[16px] leading-[1.6] text-[#5C5852] dark:text-[#B4AFA6] max-w-md">
+            <p
+              style={{ '--hero-delay': '180ms' } as React.CSSProperties}
+              className="hero-stagger mt-5 text-[15px] sm:text-[16px] leading-[1.6] text-[#5C5852] dark:text-[#B4AFA6] max-w-md"
+            >
               We run structured online examinations, daily practice bites, and proctored assessments
               designed to turn everyday preparation into real academic confidence.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div
+              style={{ '--hero-delay': '240ms' } as React.CSSProperties}
+              className="hero-stagger mt-8 flex flex-wrap items-center gap-3"
+            >
               <Link
                 to={primaryCtaTo}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#141413] hover:bg-[#2B2A28] dark:bg-[#F4F2EE] dark:hover:bg-white text-[#FAF9F6] dark:text-[#141413] px-7 py-3.5 text-sm font-semibold transition-all shadow-sm"
+                className="group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#141413] hover:bg-[#2B2A28] dark:bg-[#F4F2EE] dark:hover:bg-white border border-[#141413] dark:border-[#F4F2EE] text-[#FAF9F6] dark:text-[#141413] px-7 text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#760009] focus-visible:ring-offset-2 active:scale-[0.98]"
               >
                 <span>{primaryCtaLabel}</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
               </Link>
               <Link
                 to={user ? '/leaderboard' : '/login'}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#C9C4BA] dark:border-[#34332F] bg-transparent hover:bg-[#EAE7E0] dark:hover:bg-[#1B1B18] text-[#141413] dark:text-[#F4F2EE] px-7 py-3.5 text-sm font-semibold transition-colors"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-[#C9C4BA] dark:border-[#34332F] bg-transparent hover:bg-[#EAE7E0] hover:border-[#A8A298] dark:hover:bg-[#1B1B18] text-[#141413] dark:text-[#F4F2EE] px-7 text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#760009] focus-visible:ring-offset-2 active:scale-[0.98]"
               >
                 <span>{user ? 'View Leaderboard' : 'Sign In'}</span>
               </Link>
@@ -177,18 +189,18 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Button cleanly below the portrait to open Vinay Prajapati's Portfolio */}
+            {/* Button cleanly below the portrait to open Vinay Prajapati's Portfolio (secondary treatment so hero CTA leads) */}
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-8 lg:pl-12 lg:pr-10 py-3.5 bg-[#FAF9F6] dark:bg-[#141412] border-t border-[#DFDCD5] dark:border-[#242421]">
               <span className="text-xs font-medium text-[#5C5852] dark:text-[#B4AFA6]">
                 Meet the founder &amp; lead educator
               </span>
               <Link
                 to="/portfolio"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#141413] hover:bg-[#2B2A28] dark:bg-[#F4F2EE] dark:hover:bg-white text-[#FAF9F6] dark:text-[#141413] px-5 py-2.5 text-xs sm:text-[13px] font-semibold transition-colors shadow-sm whitespace-nowrap"
+                className="group inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#C9C4BA] dark:border-[#3A3934] bg-[#FFFFFF] hover:bg-[#141413] hover:border-[#141413] hover:text-[#FAF9F6] dark:bg-[#1C1C19] dark:hover:bg-[#F4F2EE] dark:hover:border-[#F4F2EE] dark:hover:text-[#141413] text-[#141413] dark:text-[#FAF9F6] px-5 text-xs sm:text-[13px] font-semibold transition-all duration-200 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#760009] focus-visible:ring-offset-2 active:scale-[0.98] whitespace-nowrap"
               >
                 <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>About the Teacher · View Portfolio</span>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
               </Link>
             </div>
           </div>
@@ -261,7 +273,7 @@ export const HomePage: React.FC = () => {
           {/* Showcase Card 1 — Editorial Workspace Photo */}
           <Link
             to={primaryCtaTo}
-            className="group relative min-h-[240px] sm:min-h-0 sm:aspect-[16/10] w-full overflow-hidden rounded-[22px] bg-[#141413] shadow-sm"
+            className="group relative min-h-[240px] sm:min-h-0 sm:aspect-[16/10] w-full overflow-hidden rounded-[22px] border border-black/10 dark:border-white/10 bg-[#141413] shadow-sm hover:shadow-xl transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#760009]"
           >
             <img
               src="/images/editorial-workspace.jpg"
@@ -291,7 +303,7 @@ export const HomePage: React.FC = () => {
           {/* Showcase Card 2 — Atmospheric Charcoal Scorecard Visual */}
           <Link
             to={user ? '/leaderboard' : '/register'}
-            className="group relative min-h-[290px] sm:min-h-0 sm:aspect-[16/10] w-full overflow-hidden rounded-[22px] bg-[#141413] shadow-sm flex flex-col justify-between gap-6 p-5 sm:p-8"
+            className="group relative min-h-[290px] sm:min-h-0 sm:aspect-[16/10] w-full overflow-hidden rounded-[22px] border border-black/10 dark:border-white/10 bg-[#141413] shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between gap-6 p-5 sm:p-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#760009]"
           >
             {/* Warm ambient horizon lighting */}
             <div className="pointer-events-none absolute -top-24 -right-20 h-72 w-72 rounded-full bg-[#B45309]/25 blur-3xl transition-transform duration-700 group-hover:scale-110" />
@@ -348,16 +360,16 @@ export const HomePage: React.FC = () => {
       {/* 4. Minimalist 4-Card "What We Provide" Row */}
       <section
         id="what-we-provide"
-        className="mx-auto max-w-[1440px] w-full px-5 sm:px-10 lg:px-16 pb-16 sm:pb-24"
+        className="scroll-mt-20 mx-auto max-w-[1440px] w-full px-5 sm:px-10 lg:px-16 pb-16 sm:pb-24"
       >
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+        <Reveal className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
           <h2 className="font-headline text-3xl sm:text-[38px] font-semibold tracking-[-0.03em] text-[#141413] dark:text-[#FAF9F6]">
             What we provide
           </h2>
           <p className="text-sm text-[#5C5852] dark:text-[#B4AFA6] max-w-sm leading-relaxed">
             End-to-end academic testing designed to build consistency, speed, and exam confidence.
           </p>
-        </div>
+        </Reveal>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {[
@@ -381,30 +393,29 @@ export const HomePage: React.FC = () => {
               title: 'Analytics & XP',
               desc: 'Subject-wise accuracy reviews, teacher explanations, and class-wise leaderboards.',
             },
-          ].map((item) => {
+          ].map((item, idx) => {
             const Icon = item.icon;
             return (
-              <article
-                key={item.title}
-                className="group rounded-[18px] border border-[#DFDCD5] dark:border-[#262522] bg-[#FAF9F6] dark:bg-[#151513] p-6 sm:p-7 flex flex-col justify-between min-h-[210px] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BDB7AC] dark:hover:border-[#3D3C37] hover:shadow-sm"
-              >
-                <div className="flex items-center justify-between mb-6">
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#DFDCD5] dark:border-[#2D2C28] bg-[#F4F2EE] dark:bg-[#1C1C19] text-[#141413] dark:text-[#F4F2EE]">
-                    <Icon className="h-4.5 w-4.5" strokeWidth={1.8} />
-                  </span>
-                  <span className="text-[11px] font-mono text-[#9A948A] dark:text-[#6D6962]">
-                    ●
-                  </span>
-                </div>
-                <div>
-                  <h3 className="font-headline text-lg font-semibold text-[#141413] dark:text-[#FAF9F6] tracking-tight mb-2">
-                    {item.title}
-                  </h3>
-                  <p className="text-[13px] leading-relaxed text-[#646059] dark:text-[#A6A199]">
-                    {item.desc}
-                  </p>
-                </div>
-              </article>
+              <Reveal key={item.title} delay={idx * 65}>
+                <article className="group h-full rounded-[18px] border border-[#DFDCD5] dark:border-[#262522] bg-[#FAF9F6] dark:bg-[#151513] p-6 sm:p-7 flex flex-col justify-between min-h-[210px] transition-all duration-200 hover:-translate-y-1 hover:border-[#BDB7AC] dark:hover:border-[#3D3C37] hover:shadow-md">
+                  <div className="flex items-center justify-between mb-6">
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#DFDCD5] dark:border-[#2D2C28] bg-[#F4F2EE] dark:bg-[#1C1C19] text-[#141413] dark:text-[#F4F2EE] transition-colors duration-200 group-hover:border-[#760009]/30">
+                      <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
+                    </span>
+                    <span className="text-[11px] font-mono text-[#9A948A] dark:text-[#6D6962]">
+                      ●
+                    </span>
+                  </div>
+                  <div>
+                    <h3 className="font-headline text-lg font-semibold text-[#141413] dark:text-[#FAF9F6] tracking-tight mb-2">
+                      {item.title}
+                    </h3>
+                    <p className="text-[13px] leading-relaxed text-[#646059] dark:text-[#A6A199]">
+                      {item.desc}
+                    </p>
+                  </div>
+                </article>
+              </Reveal>
             );
           })}
         </div>
@@ -413,7 +424,7 @@ export const HomePage: React.FC = () => {
       {/* 5. 50/50 Split — Educator Story & Standards */}
       <section
         id="educator"
-        className="w-full bg-[#FAF9F6] dark:bg-[#121210] border-y border-[#E4E1DA] dark:border-[#23221F]"
+        className="scroll-mt-20 w-full bg-[#FAF9F6] dark:bg-[#121210] border-y border-[#E4E1DA] dark:border-[#23221F]"
       >
         <div className="mx-auto max-w-[1440px] px-5 sm:px-10 lg:px-16 py-16 sm:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
           {/* Left Studio Portrait */}
@@ -510,16 +521,16 @@ export const HomePage: React.FC = () => {
       {/* 6. Interactive Frequently Asked Questions Accordion */}
       <section
         id="faq"
-        className="mx-auto max-w-3xl w-full px-5 sm:px-8 py-16 sm:py-24"
+        className="scroll-mt-20 mx-auto max-w-3xl w-full px-5 sm:px-8 py-16 sm:py-24"
       >
-        <div className="text-center mb-10 sm:mb-12">
+        <Reveal className="text-center mb-10 sm:mb-12">
           <h2 className="font-headline text-3xl sm:text-[40px] font-semibold tracking-[-0.03em] text-[#141413] dark:text-[#FAF9F6]">
             Frequently asked questions
           </h2>
           <p className="mt-3 text-sm text-[#5C5852] dark:text-[#B4AFA6]">
             Quick answers about classes, exams, proctoring, and account access.
           </p>
-        </div>
+        </Reveal>
 
         <div className="space-y-3">
           {FAQ_ITEMS.map((item, idx) => {
@@ -527,26 +538,36 @@ export const HomePage: React.FC = () => {
             return (
               <div
                 key={item.q}
-                className="rounded-2xl border border-[#DFDCD5] dark:border-[#262522] bg-[#FAF9F6] dark:bg-[#151513] overflow-hidden transition-colors"
+                className={`rounded-2xl border overflow-hidden transition-colors duration-200 ${
+                  isOpen
+                    ? 'border-[#C9C4BA] dark:border-[#3A3934] bg-[#FFFFFF] dark:bg-[#181815] shadow-sm'
+                    : 'border-[#DFDCD5] dark:border-[#262522] bg-[#FAF9F6] dark:bg-[#151513]'
+                }`}
               >
                 <button
                   type="button"
                   onClick={() => setOpenFaq(isOpen ? -1 : idx)}
                   aria-expanded={isOpen}
-                  className="w-full px-5 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-4 text-left"
+                  className="w-full px-5 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-4 text-left hover:bg-[#F4F2EE]/60 dark:hover:bg-[#1C1C19] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#760009]"
                 >
                   <span className="font-headline text-sm sm:text-[15px] font-semibold text-[#141413] dark:text-[#FAF9F6]">
                     {item.q}
                   </span>
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D8D4CC] dark:border-[#2F2E2A] text-[#5C5852] dark:text-[#C8C3B8]">
-                    {isOpen ? <Minus className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D8D4CC] dark:border-[#2F2E2A] text-[#5C5852] dark:text-[#C8C3B8] transition-transform duration-300 ${
+                      isOpen ? 'rotate-45 bg-[#141413] border-[#141413] text-white dark:bg-[#F4F2EE] dark:text-[#141413]' : ''
+                    }`}
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
                 </button>
-                {isOpen && (
-                  <div className="px-5 sm:px-6 pb-5 pt-0 text-[13px] sm:text-sm leading-relaxed text-[#5C5852] dark:text-[#B4AFA6]">
-                    {item.a}
+                <div className="accordion-panel" data-open={isOpen}>
+                  <div className="accordion-inner">
+                    <div className="px-5 sm:px-6 pb-5 pt-0 text-[13px] sm:text-sm leading-relaxed text-[#5C5852] dark:text-[#B4AFA6]">
+                      {item.a}
+                    </div>
                   </div>
-                )}
+                </div>
               </div>
             );
           })}

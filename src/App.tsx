@@ -49,11 +49,11 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   }, [location.pathname]);
 
   return (
-    <div className="flex flex-col min-h-screen w-full max-w-full overflow-x-hidden">
+    <div className="flex flex-col min-h-screen w-full max-w-full overflow-x-clip">
       {!hideChrome && <Navbar />}
       <div
         key={location.pathname}
-        className="flex-1 w-full max-w-full overflow-x-hidden animate-page-enter"
+        className="flex-1 w-full max-w-full overflow-x-clip animate-page-enter"
       >
         {children}
       </div>

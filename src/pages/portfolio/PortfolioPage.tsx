@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowUpRight,
@@ -17,8 +17,10 @@ import {
   Zap,
   Smartphone,
   ChevronUp,
+  Maximize2,
 } from 'lucide-react';
 import { APP_CONFIG, supabase } from '../../lib/supabase';
+import { Reveal } from '../../components/common/Reveal';
 
 /**
  * Editable portfolio identity config.
@@ -29,11 +31,9 @@ const PORTFOLIO_CONFIG = {
   role: 'Full-Stack Developer & Educator',
   institution: 'IIT Madras',
   credential: 'IITian · IIT Madras',
-  location: 'India',
   email: 'gitwala.vinay@gmail.com',
   whatsapp: APP_CONFIG.adminWhatsApp || '8081788927',
   githubUrl: 'https://github.com/programmervinay',
-  liveAppUrl: 'https://eliteclasses-exam-lrmm.vercel.app',
   repoName: 'eliteclasses_exam',
   openTo: [
     'Full-Stack Software Engineer',
@@ -119,9 +119,10 @@ const scopedClient = createClient(url, anonKey, {
       'Added a SECURITY DEFINER Postgres RPC (check_email_exists) returning strictly a boolean before invoking resetPasswordForEmail, paired with an in-app 3-step 6-digit OTP verification screen.',
     effect:
       'Unregistered emails immediately display "User not found" without exposing profile data, while legitimate users complete recovery cleanly inside the app.',
-    snippet: `const { data: exists } = await supabase.rpc('check_email_exists', {
-  p_email: normalizedEmail,
-});
+    snippet: `const { data: exists } = await supabase.rpc(
+  'check_email_exists',
+  { p_email: normalizedEmail }
+);
 if (!exists) return { error: 'User not found' };`,
   },
 ];
@@ -271,6 +272,14 @@ const CREATIVE_GALLERY = [
   },
 ];
 
+const NAV_LINKS = [
+  { id: 'work', href: '#work', label: 'Work' },
+  { id: 'decisions', href: '#decisions', label: 'Decisions' },
+  { id: 'index', href: '#index', label: 'Index' },
+  { id: 'education', href: '#education', label: 'Education' },
+  { id: 'contact', href: '#contact', label: 'Contact' },
+];
+
 const GitHubIcon: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
     <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
@@ -284,7 +293,22 @@ export const PortfolioPage: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [lightboxImage, setLightboxImage] = useState<{ src: string; title: string; meta: string } | null>(null);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>('work');
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [supportsNativeScrollTimeline] = useState<boolean>(() => {
+    if (typeof CSS === 'undefined' || !CSS.supports) return false;
+    return CSS.supports('(animation-timeline: scroll()) and (animation-range: 0% 100%)');
+  });
+
+  // Refs for smooth sliding active underline in the fixed desktop navbar
+  const navListRef = useRef<HTMLDivElement | null>(null);
+  const navLinkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const [indicatorStyle, setIndicatorStyle] = useState<{ left: number; width: number; opacity: number }>({
+    left: 0,
+    width: 0,
+    opacity: 0,
+  });
 
   const activeDecision =
     ENGINEERING_DECISIONS.find((d) => d.id === activeDecisionId) || ENGINEERING_DECISIONS[0];
@@ -307,26 +331,62 @@ export const PortfolioPage: React.FC = () => {
     };
   }, []);
 
-  // Quiet scroll progress bar (skipped under reduced motion)
+  // Scroll state elevation + fallback progress bar for browsers without CSS scroll-timeline
   useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
-
     const handleScroll = () => {
-      const doc = document.documentElement;
-      const total = doc.scrollHeight - doc.clientHeight;
-      if (total <= 0) {
-        setScrollProgress(0);
-        return;
+      const y = window.scrollY;
+      setIsScrolled(y > 10);
+      if (!supportsNativeScrollTimeline) {
+        const doc = document.documentElement;
+        const total = doc.scrollHeight - doc.clientHeight;
+        setScrollProgress(total > 0 ? Math.min(100, Math.max(0, (y / total) * 100)) : 0);
       }
-      setScrollProgress(Math.min(100, Math.max(0, (window.scrollY / total) * 100)));
     };
-    window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
+  }, [supportsNativeScrollTimeline]);
+
+  // Live scroll-spy for fixed navbar active indicator
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const elements = NAV_LINKS.map((link) => document.getElementById(link.id)).filter(
+      (el): el is HTMLElement => Boolean(el)
+    );
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]?.target.id) {
+          setActiveSection(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-25% 0px -55% 0px', threshold: 0 }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
   }, []);
+
+  // Measure active link rect for silky sliding underline indicator
+  useEffect(() => {
+    const updateIndicator = () => {
+      const activeEl = navLinkRefs.current[activeSection];
+      const container = navListRef.current;
+      if (!activeEl || !container) return;
+      setIndicatorStyle({
+        left: activeEl.offsetLeft,
+        width: activeEl.offsetWidth,
+        opacity: 1,
+      });
+    };
+    updateIndicator();
+    window.addEventListener('resize', updateIndicator);
+    return () => window.removeEventListener('resize', updateIndicator);
+  }, [activeSection]);
 
   // Refresh public counts safely without blocking initial render
   useEffect(() => {
@@ -360,17 +420,27 @@ export const PortfolioPage: React.FC = () => {
     };
   }, []);
 
-  // Close menus/lightbox on Escape
+  // Close menus/lightbox on Escape and lock body scroll while lightbox is open
   useEffect(() => {
+    if (lightboxImage) {
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') setLightboxImage(null);
+      };
+      window.addEventListener('keydown', onKeyDown);
+      return () => {
+        document.body.style.overflow = prevOverflow;
+        window.removeEventListener('keydown', onKeyDown);
+      };
+    }
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setMobileMenuOpen(false);
-        setLightboxImage(null);
-      }
+      if (e.key === 'Escape') setMobileMenuOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [lightboxImage]);
 
   const handleCopyEmail = async () => {
     try {
@@ -378,60 +448,83 @@ export const PortfolioPage: React.FC = () => {
       setCopiedEmail(true);
       window.setTimeout(() => setCopiedEmail(false), 2200);
     } catch {
-      // Fallback: open mail client
       window.location.href = `mailto:${PORTFOLIO_CONFIG.email}`;
     }
   };
-
-  const navLinks = [
-    { href: '#work', label: 'Work' },
-    { href: '#decisions', label: 'Decisions' },
-    { href: '#index', label: 'Index' },
-    { href: '#education', label: 'Education' },
-    { href: '#contact', label: 'Contact' },
-  ];
 
   return (
     <div
       className="min-h-screen bg-[#FAFAFA] text-[#09090B] selection:bg-[#2563EB]/15 selection:text-[#09090B]"
       style={{ fontFamily: "'Figtree', 'Inter', system-ui, sans-serif" }}
     >
-      {/* Subtle top scroll progress line */}
+      {/* Top Scroll Progress Line (native CSS scroll-timeline with JS fallback) */}
       <div
         aria-hidden="true"
-        className="print:hidden fixed top-0 left-0 z-50 h-[2px] bg-[#2563EB] transition-[width] duration-75"
-        style={{ width: `${scrollProgress}%` }}
+        className={`print:hidden fixed top-0 left-0 right-0 z-[60] h-[2px] bg-[#2563EB] ${
+          supportsNativeScrollTimeline ? 'scroll-progress-native' : 'origin-left transition-transform duration-75'
+        }`}
+        style={supportsNativeScrollTimeline ? undefined : { transform: `scaleX(${scrollProgress / 100})` }}
       />
 
-      {/* Standalone Portfolio Header (completely separate from Elite_Classes exam navbar) */}
-      <header className="print:hidden sticky top-0 z-40 w-full bg-[#FAFAFA]/92 backdrop-blur-md border-b border-[#E4E4E7]">
+      {/* TRUE FIXED Standalone Portfolio Header (pinned on desktop & mobile, frosted glass on scroll) */}
+      <header
+        className={`print:hidden fixed top-0 left-0 right-0 z-50 w-full border-b transition-all duration-300 ${
+          isScrolled
+            ? 'bg-white/[0.88] backdrop-blur-xl border-[#E4E4E7] shadow-[0_1px_0_rgba(9,9,11,0.04),0_12px_32px_-16px_rgba(9,9,11,0.14)]'
+            : 'bg-white/[0.98] backdrop-blur-md border-[#E4E4E7]/70'
+        }`}
+      >
         <div className="mx-auto max-w-[1360px] h-16 px-5 sm:px-8 lg:px-12 flex items-center justify-between gap-4">
-          {/* Wordmark outside menu */}
+          {/* Brand Wordmark (outside menu) */}
           <a
             href="#top"
-            className="text-[17px] font-semibold tracking-[-0.025em] text-[#09090B] hover:opacity-75 transition-opacity whitespace-nowrap"
+            className="inline-flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.025em] text-[#09090B] hover:opacity-75 transition-opacity whitespace-nowrap rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
             style={{ fontFamily: "'Archivo', 'Figtree', sans-serif" }}
           >
-            {PORTFOLIO_CONFIG.name}
+            <span className="h-2 w-2 rounded-full bg-[#2563EB] shrink-0" aria-hidden="true" />
+            <span>{PORTFOLIO_CONFIG.name}</span>
           </a>
 
-          {/* Desktop Navigation */}
-          <nav aria-label="Portfolio sections" className="hidden md:flex items-center gap-7">
-            {navLinks.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="text-[14px] font-medium text-[#3F3F46] hover:text-[#09090B] transition-colors"
-              >
-                {item.label}
-              </a>
-            ))}
+          {/* Desktop Navigation with Smooth Sliding Scroll-Spy Underline */}
+          <nav aria-label="Portfolio sections" className="hidden md:flex items-center gap-6">
+            <div ref={navListRef} className="relative flex items-center gap-1">
+              {NAV_LINKS.map((item) => {
+                const isActive = activeSection === item.id;
+                return (
+                  <a
+                    key={item.id}
+                    ref={(el) => {
+                      navLinkRefs.current[item.id] = el;
+                    }}
+                    href={item.href}
+                    aria-current={isActive ? 'true' : undefined}
+                    onClick={() => setActiveSection(item.id)}
+                    className={`px-3 py-2 rounded-lg text-[14px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+                      isActive ? 'text-[#09090B]' : 'text-[#52525B] hover:text-[#09090B]'
+                    }`}
+                  >
+                    {item.label}
+                  </a>
+                );
+              })}
+              {/* Sliding active indicator */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-[1px] h-[2px] rounded-full bg-[#2563EB] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                style={{
+                  left: `${indicatorStyle.left + 12}px`,
+                  width: `${Math.max(0, indicatorStyle.width - 24)}px`,
+                  opacity: indicatorStyle.opacity,
+                }}
+              />
+            </div>
+
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#18181B] hover:bg-[#27272A] text-white px-4 py-2 text-[13px] font-medium transition-colors whitespace-nowrap"
+              className="group inline-flex h-9 items-center gap-1.5 rounded-full bg-[#18181B] hover:bg-[#27272A] border border-[#18181B] text-white px-4 text-[13px] font-semibold shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 active:scale-[0.97] whitespace-nowrap"
             >
               <span>Elite_Classes</span>
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
             </Link>
           </nav>
 
@@ -442,9 +535,9 @@ export const PortfolioPage: React.FC = () => {
             aria-expanded={mobileMenuOpen}
             aria-controls="portfolio-mobile-menu"
             aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-            className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#D4D4D8] text-[#09090B] hover:bg-[#F4F4F5] transition-colors"
+            className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#D4D4D8] bg-white text-[#09090B] hover:bg-[#F4F4F5] hover:border-[#A1A1AA] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] active:scale-[0.95]"
           >
-            {mobileMenuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
+            {mobileMenuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
           </button>
         </div>
 
@@ -453,73 +546,90 @@ export const PortfolioPage: React.FC = () => {
           <nav
             id="portfolio-mobile-menu"
             aria-label="Mobile portfolio navigation"
-            className="md:hidden border-t border-[#E4E4E7] bg-[#FFFFFF] px-5 py-4 space-y-1"
+            className="drawer-enter md:hidden border-t border-[#E4E4E7] bg-white/[0.98] backdrop-blur-xl shadow-lg px-5 py-4 space-y-1"
           >
-            {navLinks.map((item) => (
+            {NAV_LINKS.map((item) => (
               <a
-                key={item.href}
+                key={item.id}
                 href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="block py-2.5 text-[15px] font-medium text-[#18181B] border-b border-[#F4F4F5] last:border-b-0"
+                onClick={() => {
+                  setActiveSection(item.id);
+                  setMobileMenuOpen(false);
+                }}
+                className={`flex items-center justify-between py-2.5 px-2 rounded-lg text-[15px] font-medium border-b border-[#F4F4F5] last:border-b-0 transition-colors ${
+                  activeSection === item.id ? 'text-[#2563EB] bg-[#EFF6FF]/70' : 'text-[#18181B] hover:bg-[#F4F4F5]'
+                }`}
               >
-                {item.label}
+                <span>{item.label}</span>
+                <ArrowRight className="h-4 w-4 opacity-50" aria-hidden="true" />
               </a>
             ))}
             <div className="pt-3">
               <Link
                 to="/"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#18181B] text-white px-4 py-3 text-sm font-medium"
+                className="group w-full inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#18181B] hover:bg-[#27272A] text-white px-4 text-sm font-semibold transition-all active:scale-[0.98]"
               >
                 <span>Back to Elite_Classes</span>
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
               </Link>
             </div>
           </nav>
         )}
       </header>
 
-      <main id="top">
-        {/* 1. Opening Hero ("feature" layout — quiet white canvas, subject portrait with clean corner step) */}
+      {/* Main Content offset cleanly for fixed header (h-16) */}
+      <main id="top" className="pt-16">
+        {/* 1. Opening Hero ("feature" layout — crisp white canvas, staggered rise-in) */}
         <section className="w-full bg-[#FFFFFF] border-b border-[#E4E4E7]">
-          <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 pt-10 sm:pt-14 pb-12 sm:pb-16 lg:py-0 grid grid-cols-1 lg:grid-cols-12 lg:min-h-[640px] items-stretch gap-10 lg:gap-12">
+          <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 pt-10 sm:pt-14 pb-12 sm:pb-16 lg:py-0 grid grid-cols-1 lg:grid-cols-12 lg:min-h-[620px] items-stretch gap-10 lg:gap-12">
             {/* Left Copy Column */}
             <div className="lg:col-span-6 flex flex-col justify-center lg:py-16">
-              <p className="text-[14px] font-medium text-[#2563EB] mb-4">
-                {PORTFOLIO_CONFIG.role} · {PORTFOLIO_CONFIG.institution}
+              <p
+                style={{ '--hero-delay': '40ms' } as React.CSSProperties}
+                className="hero-stagger inline-flex items-center gap-2 self-start rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3.5 py-1.5 text-[13px] font-medium text-[#1D4ED8] mb-5"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" aria-hidden="true" />
+                <span>{PORTFOLIO_CONFIG.role} · {PORTFOLIO_CONFIG.institution}</span>
               </p>
 
               <h1
-                className="text-[44px] sm:text-[60px] lg:text-[68px] font-semibold tracking-[-0.035em] leading-[1.02] text-[#09090B]"
-                style={{ fontFamily: "'Archivo', 'Figtree', sans-serif" }}
+                style={{ '--hero-delay': '110ms', fontFamily: "'Archivo', 'Figtree', sans-serif" } as React.CSSProperties}
+                className="hero-stagger text-[44px] sm:text-[60px] lg:text-[68px] font-semibold tracking-[-0.035em] leading-[1.02] text-[#09090B]"
               >
                 Vinay Prajapati
               </h1>
 
-              <p className="mt-6 text-[16px] sm:text-[18px] leading-[1.6] text-[#3F3F46] max-w-lg">
+              <p
+                style={{ '--hero-delay': '180ms' } as React.CSSProperties}
+                className="hero-stagger mt-6 text-[16px] sm:text-[18px] leading-[1.6] text-[#3F3F46] max-w-lg"
+              >
                 I design, build, and run production web software for real users. My flagship platform,{' '}
                 <strong className="font-semibold text-[#09090B]">Elite_Classes</strong>, combines
                 full-stack React and PostgreSQL engineering with practical classroom teaching.
               </p>
 
-              <div className="mt-9 flex flex-wrap items-center gap-4">
+              <div
+                style={{ '--hero-delay': '250ms' } as React.CSSProperties}
+                className="hero-stagger mt-9 flex flex-wrap items-center gap-3.5"
+              >
                 <a
                   href="#work"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#18181B] hover:bg-[#27272A] text-white px-7 py-3.5 text-[14px] font-semibold transition-colors"
+                  className="group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#18181B] hover:bg-[#27272A] border border-[#18181B] text-white px-7 text-[14px] font-semibold shadow-sm hover:shadow-md transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 active:scale-[0.98]"
                 >
                   <span>Review the work</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                 </a>
                 <a
                   href="#contact"
-                  className="inline-flex items-center justify-center gap-2 rounded-full border border-[#D4D4D8] hover:border-[#18181B] text-[#09090B] px-7 py-3.5 text-[14px] font-semibold transition-colors"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-[#D4D4D8] bg-white hover:bg-[#F4F4F5] hover:border-[#71717A] text-[#09090B] px-7 text-[14px] font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 active:scale-[0.98]"
                 >
                   <span>Contact for roles</span>
                 </a>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="print:hidden inline-flex items-center gap-1.5 text-[13px] font-medium text-[#52525B] hover:text-[#09090B] transition-colors px-2 py-2"
+                  className="print:hidden inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium text-[#52525B] hover:text-[#09090B] hover:bg-[#F4F4F5] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] active:scale-[0.97]"
                 >
                   <Printer className="h-4 w-4" aria-hidden="true" />
                   <span>Print profile</span>
@@ -528,19 +638,24 @@ export const PortfolioPage: React.FC = () => {
             </div>
 
             {/* Right Feature Portrait Column */}
-            <div className="lg:col-span-6 relative flex items-end">
-              <div className="relative w-full aspect-[4/5] sm:aspect-[16/11] lg:aspect-auto lg:h-[580px] lg:mt-10 overflow-hidden bg-[#18181B]">
+            <div
+              style={{ '--hero-delay': '160ms' } as React.CSSProperties}
+              className="hero-stagger lg:col-span-6 relative flex items-end"
+            >
+              <div className="relative w-full aspect-[4/5] sm:aspect-[16/11] lg:aspect-auto lg:h-[560px] lg:mt-10 overflow-hidden bg-[#18181B] border border-[#E4E4E7] shadow-[0_24px_60px_-24px_rgba(9,9,11,0.22)]">
                 <img
                   src="/images/vinay-prajapati.jpg?v=2"
                   alt="Vinay Prajapati, Full-Stack Developer and IITian from IIT Madras"
                   width={860}
                   height={1147}
                   decoding="async"
-                  className="h-full w-full object-cover object-[50%_18%]"
+                  className="h-full w-full object-cover object-[50%_18%] transition-transform duration-700 ease-out hover:scale-[1.02]"
                 />
                 {/* Crisp white corner step at bottom-left matching the feature draw */}
-                <div className="hidden sm:block absolute bottom-0 left-0 bg-[#FFFFFF] pt-4 pr-6 pb-2 pl-0">
-                  <p className="text-[12px] font-medium text-[#52525B]">Currently running</p>
+                <div className="hidden sm:block absolute bottom-0 left-0 bg-[#FFFFFF] border-t border-r border-[#E4E4E7] pt-3.5 pr-6 pb-2.5 pl-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
+                    Currently running
+                  </p>
                   <p className="text-[15px] font-semibold text-[#09090B]">
                     Elite_Classes · Classes 4th–10th
                   </p>
@@ -553,7 +668,7 @@ export const PortfolioPage: React.FC = () => {
         {/* 2. Verified Baseline Metrics (live from Supabase — no inflated claims) */}
         <section aria-label="Live platform metrics" className="w-full bg-[#FAFAFA] border-b border-[#E4E4E7]">
           <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 py-12 sm:py-16">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-6 lg:divide-x lg:divide-[#E4E4E7]">
+            <Reveal className="grid grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-6 lg:divide-x lg:divide-[#E4E4E7]">
               <div className="lg:pr-8">
                 <p
                   className="text-[36px] sm:text-[46px] font-semibold tracking-[-0.03em] leading-none text-[#09090B] tabular-nums"
@@ -598,15 +713,15 @@ export const PortfolioPage: React.FC = () => {
                   Evaluated exam results with audit trails
                 </p>
               </div>
-            </div>
+            </Reveal>
           </div>
         </section>
 
         {/* 3. Flagship Case Study — Overview & Visual */}
-        <section id="work" className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 py-16 sm:py-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end mb-12">
+        <section id="work" className="scroll-mt-20 mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 py-16 sm:py-24">
+          <Reveal className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end mb-12">
             <div className="lg:col-span-7">
-              <p className="text-[13px] font-medium text-[#2563EB] mb-3">
+              <p className="text-[13px] font-semibold text-[#2563EB] mb-3">
                 Flagship shipped product · Live in production
               </p>
               <h2
@@ -622,48 +737,50 @@ export const PortfolioPage: React.FC = () => {
                 quizzes with structured scheduling, anti-cheat proctoring, automated scoring, and
                 mobile push delivery.
               </p>
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="flex flex-wrap items-center gap-3">
                 <Link
                   to="/"
-                  className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#2563EB] hover:text-[#1D4ED8] transition-colors"
+                  className="group inline-flex h-10 items-center gap-1.5 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] hover:border-[#93C5FD] px-4 text-[13px] font-semibold text-[#1D4ED8] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] active:scale-[0.97]"
                 >
                   <span>Open live application</span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
                 </Link>
                 <a
                   href={PORTFOLIO_CONFIG.githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#3F3F46] hover:text-[#09090B] transition-colors"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#D4D4D8] bg-white hover:bg-[#F4F4F5] hover:border-[#71717A] px-4 text-[13px] font-medium text-[#18181B] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] active:scale-[0.97]"
                 >
                   <GitHubIcon className="h-4 w-4" />
                   <span>GitHub profile</span>
                 </a>
               </div>
             </div>
-          </div>
+          </Reveal>
 
-          <div className="w-full overflow-hidden bg-[#0F1012] aspect-[16/9]">
-            <img
-              src="/images/editorial-workspace.jpg"
-              alt="Elite_Classes examination workspace running live analytics and scheduling"
-              width={1280}
-              height={714}
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
-          </div>
-          <p className="mt-3 text-[13px] text-[#52525B]">
-            Role: Sole designer, full-stack engineer, database architect, and subject-matter teacher.
-            Deployed on Vercel with Supabase PostgreSQL backend.
-          </p>
+          <Reveal variant="scale" delay={90}>
+            <div className="group w-full overflow-hidden bg-[#0F1012] border border-[#E4E4E7] aspect-[16/9] shadow-[0_24px_60px_-28px_rgba(9,9,11,0.28)]">
+              <img
+                src="/images/editorial-workspace.jpg"
+                alt="Elite_Classes examination workspace running live analytics and scheduling"
+                width={1280}
+                height={714}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+              />
+            </div>
+            <p className="mt-3 text-[13px] text-[#52525B]">
+              Role: Sole designer, full-stack engineer, database architect, and subject-matter teacher.
+              Deployed on Vercel with Supabase PostgreSQL backend.
+            </p>
+          </Reveal>
         </section>
 
         {/* 4. Sequence — Complete System Walkthrough */}
         <section className="w-full bg-[#FFFFFF] border-y border-[#E4E4E7]">
           <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 py-16 sm:py-24">
-            <div className="max-w-2xl mb-12">
+            <Reveal className="max-w-2xl mb-12">
               <h2
                 className="text-[28px] sm:text-[38px] font-semibold tracking-[-0.025em] leading-[1.12] text-[#09090B]"
                 style={{ fontFamily: "'Archivo', 'Figtree', sans-serif" }}
@@ -674,29 +791,30 @@ export const PortfolioPage: React.FC = () => {
                 Every stage — from authoring a question bank to delivering a verified scorecard on a
                 student&apos;s phone — was engineered as one coherent product.
               </p>
-            </div>
+            </Reveal>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
-              {CAPSTONE_WALKTHROUGH.map((item) => {
+              {CAPSTONE_WALKTHROUGH.map((item, idx) => {
                 const Icon = item.icon;
                 return (
-                  <article
-                    key={item.step}
-                    className="pt-6 border-t border-[#E4E4E7] flex flex-col items-start"
-                  >
-                    <div className="flex items-center gap-3 mb-4 text-[#09090B]">
-                      <Icon className="h-5 w-5 text-[#2563EB]" strokeWidth={1.75} aria-hidden="true" />
-                      <h3
-                        className="text-[20px] font-semibold tracking-[-0.02em]"
-                        style={{ fontFamily: "'Archivo', 'Figtree', sans-serif" }}
-                      >
-                        {item.title}
-                      </h3>
-                    </div>
-                    <p className="text-[15px] leading-[1.65] text-[#3F3F46] max-w-xl">
-                      {item.body}
-                    </p>
-                  </article>
+                  <Reveal key={item.step} delay={idx * 70}>
+                    <article className="group h-full pt-6 border-t border-[#E4E4E7] hover:border-[#2563EB] transition-colors duration-300 flex flex-col items-start">
+                      <div className="flex items-center gap-3 mb-4 text-[#09090B]">
+                        <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] text-[#2563EB] transition-colors duration-200 group-hover:bg-[#EFF6FF] group-hover:border-[#BFDBFE]">
+                          <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
+                        </span>
+                        <h3
+                          className="text-[20px] font-semibold tracking-[-0.02em]"
+                          style={{ fontFamily: "'Archivo', 'Figtree', sans-serif" }}
+                        >
+                          {item.title}
+                        </h3>
+                      </div>
+                      <p className="text-[15px] leading-[1.65] text-[#3F3F46] max-w-xl">
+                        {item.body}
+                      </p>
+                    </article>
+                  </Reveal>
                 );
               })}
             </div>
@@ -704,10 +822,10 @@ export const PortfolioPage: React.FC = () => {
         </section>
 
         {/* 5. Interactive Engineering Decisions ("Choice" — Try each decision and see its effect) */}
-        <section id="decisions" className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 py-16 sm:py-24">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+        <section id="decisions" className="scroll-mt-20 mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 py-16 sm:py-24">
+          <Reveal className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
             <div className="max-w-xl">
-              <p className="text-[13px] font-medium text-[#2563EB] mb-3">
+              <p className="text-[13px] font-semibold text-[#2563EB] mb-3">
                 Engineering judgment
               </p>
               <h2
@@ -718,7 +836,7 @@ export const PortfolioPage: React.FC = () => {
               </h2>
             </div>
 
-            {/* Interactive Decision Switcher */}
+            {/* Interactive Decision Switcher (constant border prevents 1px layout shift) */}
             <div
               role="tablist"
               aria-label="Select an engineering decision"
@@ -734,10 +852,10 @@ export const PortfolioPage: React.FC = () => {
                     aria-selected={selected}
                     aria-controls={`decision-panel-${item.id}`}
                     onClick={() => setActiveDecisionId(item.id)}
-                    className={`px-4 py-2 rounded-full text-[13px] font-semibold transition-colors ${
+                    className={`h-10 px-4 rounded-full border text-[13px] font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 active:scale-[0.97] ${
                       selected
-                        ? 'bg-[#18181B] text-white'
-                        : 'bg-[#FFFFFF] border border-[#D4D4D8] text-[#3F3F46] hover:border-[#18181B] hover:text-[#09090B]'
+                        ? 'bg-[#18181B] border-[#18181B] text-white shadow-sm'
+                        : 'bg-[#FFFFFF] border-[#D4D4D8] text-[#3F3F46] hover:border-[#18181B] hover:bg-[#F4F4F5] hover:text-[#09090B]'
                     }`}
                   >
                     {item.label}
@@ -745,12 +863,13 @@ export const PortfolioPage: React.FC = () => {
                 );
               })}
             </div>
-          </div>
+          </Reveal>
 
           <div
+            key={activeDecision.id}
             id={`decision-panel-${activeDecision.id}`}
             role="tabpanel"
-            className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 bg-[#FFFFFF] border border-[#E4E4E7] p-6 sm:p-10"
+            className="panel-enter grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 bg-[#FFFFFF] border border-[#D4D4D8]/80 shadow-[0_12px_36px_-24px_rgba(9,9,11,0.16)] p-6 sm:p-10"
           >
             <div className="lg:col-span-7 space-y-6">
               <div>
@@ -765,9 +884,9 @@ export const PortfolioPage: React.FC = () => {
                 </h3>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-2 border-t border-[#F4F4F5]">
                 <div>
-                  <h4 className="text-[12px] font-semibold text-[#71717A] uppercase tracking-[0.06em] mb-2">
+                  <h4 className="text-[11px] font-bold text-[#71717A] uppercase tracking-[0.08em] mb-2">
                     Problem
                   </h4>
                   <p className="text-[14px] leading-[1.6] text-[#27272A]">
@@ -775,7 +894,7 @@ export const PortfolioPage: React.FC = () => {
                   </p>
                 </div>
                 <div>
-                  <h4 className="text-[12px] font-semibold text-[#2563EB] uppercase tracking-[0.06em] mb-2">
+                  <h4 className="text-[11px] font-bold text-[#2563EB] uppercase tracking-[0.08em] mb-2">
                     Decision
                   </h4>
                   <p className="text-[14px] leading-[1.6] text-[#27272A]">
@@ -783,7 +902,7 @@ export const PortfolioPage: React.FC = () => {
                   </p>
                 </div>
                 <div>
-                  <h4 className="text-[12px] font-semibold text-[#0F766E] uppercase tracking-[0.06em] mb-2">
+                  <h4 className="text-[11px] font-bold text-[#0F766E] uppercase tracking-[0.08em] mb-2">
                     Effect
                   </h4>
                   <p className="text-[14px] leading-[1.6] text-[#27272A]">
@@ -793,10 +912,11 @@ export const PortfolioPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="lg:col-span-5 flex flex-col justify-center bg-[#09090B] text-[#E4E4E7] p-5 sm:p-6 min-w-0">
-              <p className="font-mono text-[11px] text-[#A1A1AA] mb-3">
-                Implementation excerpt
-              </p>
+            <div className="lg:col-span-5 flex flex-col justify-center bg-[#09090B] border border-[#27272A] text-[#E4E4E7] p-5 sm:p-6 min-w-0">
+              <div className="flex items-center justify-between mb-3 pb-2.5 border-b border-[#27272A]">
+                <p className="font-mono text-[11px] text-[#A1A1AA]">Implementation excerpt</p>
+                <span className="h-2 w-2 rounded-full bg-emerald-400/80" aria-hidden="true" />
+              </div>
               <pre className="font-mono text-[12px] leading-[1.65] whitespace-pre-wrap break-words overflow-x-auto">
                 <code>{activeDecision.snippet}</code>
               </pre>
@@ -805,11 +925,11 @@ export const PortfolioPage: React.FC = () => {
         </section>
 
         {/* 6. New Context — Dark Editorial Band (Educator Presence & Visual Campaigns) */}
-        <section className="w-full bg-[#09090B] text-[#FAFAFA] py-16 sm:py-24">
+        <section className="w-full bg-[#09090B] text-[#FAFAFA] py-16 sm:py-24 border-y border-[#18181B]">
           <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center mb-16">
-              <div className="lg:col-span-5">
-                <div className="aspect-[4/5] w-full overflow-hidden bg-[#18181B]">
+              <Reveal variant="scale" className="lg:col-span-5">
+                <div className="aspect-[4/5] w-full overflow-hidden bg-[#18181B] border border-[#27272A]">
                   <img
                     src="/images/vinay-educator.jpg"
                     alt="Vinay Prajapati, Educator and IIT Madras alumnus"
@@ -817,12 +937,12 @@ export const PortfolioPage: React.FC = () => {
                     height={1147}
                     loading="lazy"
                     decoding="async"
-                    className="h-full w-full object-cover object-[50%_18%]"
+                    className="h-full w-full object-cover object-[50%_18%] transition-transform duration-700 ease-out hover:scale-[1.03]"
                   />
                 </div>
-              </div>
-              <div className="lg:col-span-7 flex flex-col items-start">
-                <p className="text-[13px] font-medium text-[#93C5FD] mb-3">
+              </Reveal>
+              <Reveal delay={100} className="lg:col-span-7 flex flex-col items-start">
+                <p className="text-[13px] font-semibold text-[#93C5FD] mb-3">
                   Builder who talks to users every day
                 </p>
                 <h2
@@ -837,17 +957,17 @@ export const PortfolioPage: React.FC = () => {
                   forgotten passwords, or parent scorecard verification on WhatsApp. I diagnose the
                   root cause in SQL and code, ship the fix, and verify it live the same day.
                 </p>
-                <p className="mt-5 text-[14px] text-[#A1A1AA]">
-                  Example: Independently audited a disputed scorecard in PostgreSQL by re-grading all
-                  20 submitted answers against authoritative answer keys, confirming the exact 12/20
+                <p className="mt-5 text-[14px] text-[#A1A1AA] border-l-2 border-[#2563EB] pl-4">
+                  Independently audited a disputed scorecard in PostgreSQL by re-grading all 20
+                  submitted answers against authoritative answer keys, confirming the exact 12/20
                   portal score.
                 </p>
-              </div>
+              </Reveal>
             </div>
 
             {/* Shipped Visual Campaigns (click to inspect uncropped) */}
             <div className="pt-12 border-t border-[#27272A]">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+              <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
                 <div>
                   <h3
                     className="text-[22px] sm:text-[26px] font-semibold text-white tracking-[-0.02em]"
@@ -860,31 +980,37 @@ export const PortfolioPage: React.FC = () => {
                     time-boxed expiry queues. Select any poster to view full size.
                   </p>
                 </div>
-              </div>
+              </Reveal>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 lg:gap-10 max-w-3xl">
-                {CREATIVE_GALLERY.map((item) => (
-                  <figure key={item.src} className="group">
-                    <button
-                      type="button"
-                      onClick={() => setLightboxImage(item)}
-                      className="w-full overflow-hidden bg-[#18181B] border border-[#27272A] focus:outline-none focus:ring-2 focus:ring-[#93C5FD]"
-                    >
-                      <img
-                        src={item.src}
-                        alt={item.title}
-                        width={864}
-                        height={1152}
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-auto object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                      />
-                    </button>
-                    <figcaption className="mt-3">
-                      <p className="text-[14px] font-semibold text-white">{item.title}</p>
-                      <p className="text-[13px] text-[#A1A1AA]">{item.meta}</p>
-                    </figcaption>
-                  </figure>
+                {CREATIVE_GALLERY.map((item, idx) => (
+                  <Reveal key={item.src} delay={idx * 90}>
+                    <figure className="group">
+                      <button
+                        type="button"
+                        onClick={() => setLightboxImage(item)}
+                        className="relative block w-full overflow-hidden bg-[#18181B] border border-[#27272A] group-hover:border-[#52525B] transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#93C5FD] active:scale-[0.99]"
+                      >
+                        <img
+                          src={item.src}
+                          alt={item.title}
+                          width={864}
+                          height={1152}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-auto object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                        />
+                        <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-[#09090B]/80 backdrop-blur-md border border-white/15 px-3 py-1.5 text-[11px] font-medium text-white opacity-0 translate-y-1 transition-all duration-200 group-hover:opacity-100 group-hover:translate-y-0">
+                          <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                          <span>View full size</span>
+                        </span>
+                      </button>
+                      <figcaption className="mt-3">
+                        <p className="text-[14px] font-semibold text-white">{item.title}</p>
+                        <p className="text-[13px] text-[#A1A1AA]">{item.meta}</p>
+                      </figcaption>
+                    </figure>
+                  </Reveal>
                 ))}
               </div>
             </div>
@@ -892,8 +1018,8 @@ export const PortfolioPage: React.FC = () => {
         </section>
 
         {/* 7. Index — Browse Shipped Modules by Name & Layer */}
-        <section id="index" className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 py-16 sm:py-24">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+        <section id="index" className="scroll-mt-20 mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 py-16 sm:py-24">
+          <Reveal className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
             <div>
               <h2
                 className="text-[28px] sm:text-[38px] font-semibold tracking-[-0.025em] text-[#09090B]"
@@ -914,25 +1040,32 @@ export const PortfolioPage: React.FC = () => {
                   { id: 'backend', label: 'Backend & Security' },
                   { id: 'ops', label: 'Delivery & Ops' },
                 ] as { id: ModuleCategory; label: string }[]
-              ).map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-colors ${
-                    selectedCategory === cat.id
-                      ? 'bg-[#18181B] text-white'
-                      : 'border border-[#D4D4D8] text-[#3F3F46] hover:border-[#18181B]'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              ))}
+              ).map((cat) => {
+                const active = selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className={`h-9 px-3.5 rounded-full border text-[13px] font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 active:scale-[0.97] ${
+                      active
+                        ? 'bg-[#18181B] border-[#18181B] text-white shadow-sm'
+                        : 'bg-white border-[#D4D4D8] text-[#3F3F46] hover:border-[#18181B] hover:bg-[#F4F4F5]'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
             </div>
-          </div>
+          </Reveal>
 
           {/* Desktop table view */}
-          <div className="hidden md:block overflow-x-auto border-t border-[#18181B]">
+          <div
+            key={`table-${selectedCategory}`}
+            className="panel-enter hidden md:block overflow-x-auto border-t-2 border-[#18181B]"
+          >
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[#E4E4E7] text-[12px] font-semibold uppercase tracking-[0.06em] text-[#52525B]">
@@ -944,7 +1077,7 @@ export const PortfolioPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-[#E4E4E7]">
                 {filteredModules.map((mod) => (
-                  <tr key={mod.name} className="align-top hover:bg-[#FFFFFF] transition-colors">
+                  <tr key={mod.name} className="align-top hover:bg-[#FFFFFF] transition-colors duration-150">
                     <td className="py-4 pr-4">
                       <p className="text-[15px] font-semibold text-[#09090B]">{mod.name}</p>
                       <p className="mt-1 text-[13px] text-[#52525B] max-w-md leading-relaxed">
@@ -967,7 +1100,10 @@ export const PortfolioPage: React.FC = () => {
           </div>
 
           {/* Mobile stacked hairline list (zero horizontal overflow) */}
-          <div className="md:hidden border-t border-[#18181B] divide-y divide-[#E4E4E7]">
+          <div
+            key={`list-${selectedCategory}`}
+            className="panel-enter md:hidden border-t-2 border-[#18181B] divide-y divide-[#E4E4E7]"
+          >
             {filteredModules.map((mod) => (
               <article key={mod.name} className="py-4 space-y-1.5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -987,10 +1123,10 @@ export const PortfolioPage: React.FC = () => {
         </section>
 
         {/* 8. Education, Stack & Role Fit */}
-        <section id="education" className="w-full bg-[#FFFFFF] border-y border-[#E4E4E7]">
+        <section id="education" className="scroll-mt-20 w-full bg-[#FFFFFF] border-y border-[#E4E4E7]">
           <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 py-16 sm:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
             {/* Education & Experience */}
-            <div className="lg:col-span-5 space-y-8">
+            <Reveal className="lg:col-span-5 space-y-8">
               <div>
                 <h2
                   className="text-[28px] sm:text-[34px] font-semibold tracking-[-0.025em] text-[#09090B]"
@@ -1001,7 +1137,9 @@ export const PortfolioPage: React.FC = () => {
               </div>
 
               <div className="pt-6 border-t border-[#E4E4E7] flex items-start gap-4">
-                <GraduationCap className="h-5 w-5 text-[#2563EB] shrink-0 mt-0.5" aria-hidden="true" />
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#DBEAFE] bg-[#EFF6FF] text-[#2563EB]">
+                  <GraduationCap className="h-5 w-5" aria-hidden="true" />
+                </span>
                 <div>
                   <h3 className="text-[17px] font-semibold text-[#09090B]">
                     Indian Institute of Technology (IIT) Madras
@@ -1036,10 +1174,10 @@ export const PortfolioPage: React.FC = () => {
                   ))}
                 </ul>
               </div>
-            </div>
+            </Reveal>
 
             {/* Technical Stack */}
-            <div className="lg:col-span-7">
+            <Reveal delay={100} className="lg:col-span-7">
               <h2
                 className="text-[28px] sm:text-[34px] font-semibold tracking-[-0.025em] text-[#09090B] mb-8"
                 style={{ fontFamily: "'Archivo', 'Figtree', sans-serif" }}
@@ -1050,7 +1188,7 @@ export const PortfolioPage: React.FC = () => {
                 {TECH_GROUPS.map((group) => (
                   <div
                     key={group.label}
-                    className="py-6 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-6 items-baseline"
+                    className="py-6 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-6 items-baseline hover:bg-[#FAFAFA] transition-colors duration-150 px-2 -mx-2 rounded-lg"
                   >
                     <h3 className="sm:col-span-4 text-[14px] font-semibold text-[#09090B]">
                       {group.label}
@@ -1061,14 +1199,14 @@ export const PortfolioPage: React.FC = () => {
                   </div>
                 ))}
               </div>
-            </div>
+            </Reveal>
           </div>
         </section>
 
         {/* 9. Enquiry & Contact */}
-        <section id="contact" className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 py-20 sm:py-28">
-          <div className="max-w-3xl">
-            <p className="text-[14px] font-medium text-[#2563EB] mb-4">
+        <section id="contact" className="scroll-mt-20 mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12 py-20 sm:py-28">
+          <Reveal className="max-w-3xl">
+            <p className="text-[14px] font-semibold text-[#2563EB] mb-4">
               Available for interviews &amp; product collaborations
             </p>
             <h2
@@ -1087,7 +1225,7 @@ export const PortfolioPage: React.FC = () => {
                 href={`mailto:${PORTFOLIO_CONFIG.email}?subject=${encodeURIComponent(
                   'Opportunity — Vinay Prajapati Portfolio'
                 )}`}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#18181B] hover:bg-[#27272A] text-white px-7 py-3.5 text-[14px] font-semibold transition-colors"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#18181B] hover:bg-[#27272A] border border-[#18181B] text-white px-7 text-[14px] font-semibold shadow-sm hover:shadow-md transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 active:scale-[0.98]"
               >
                 <Mail className="h-4 w-4" aria-hidden="true" />
                 <span>{PORTFOLIO_CONFIG.email}</span>
@@ -1096,7 +1234,11 @@ export const PortfolioPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleCopyEmail}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#D4D4D8] hover:border-[#18181B] bg-[#FFFFFF] text-[#09090B] px-5 py-3.5 text-[14px] font-medium transition-colors"
+                className={`inline-flex h-12 items-center justify-center gap-2 rounded-full border px-5 text-[14px] font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 active:scale-[0.98] ${
+                  copiedEmail
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                    : 'border-[#D4D4D8] hover:border-[#71717A] hover:bg-[#F4F4F5] bg-[#FFFFFF] text-[#09090B]'
+                }`}
               >
                 {copiedEmail ? (
                   <>
@@ -1115,7 +1257,7 @@ export const PortfolioPage: React.FC = () => {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#D4D4D8] hover:border-[#18181B] bg-[#FFFFFF] text-[#09090B] px-6 py-3.5 text-[14px] font-medium transition-colors"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-[#D4D4D8] hover:border-[#71717A] hover:bg-[#F4F4F5] bg-[#FFFFFF] text-[#09090B] px-6 text-[14px] font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 active:scale-[0.98]"
               >
                 <MessageSquare className="h-4 w-4" aria-hidden="true" />
                 <span>WhatsApp</span>
@@ -1125,13 +1267,13 @@ export const PortfolioPage: React.FC = () => {
                 href={PORTFOLIO_CONFIG.githubUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#D4D4D8] hover:border-[#18181B] bg-[#FFFFFF] text-[#09090B] px-6 py-3.5 text-[14px] font-medium transition-colors"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-[#D4D4D8] hover:border-[#71717A] hover:bg-[#F4F4F5] bg-[#FFFFFF] text-[#09090B] px-6 text-[14px] font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 active:scale-[0.98]"
               >
                 <GitHubIcon className="h-4 w-4" />
                 <span>GitHub</span>
               </a>
             </div>
-          </div>
+          </Reveal>
         </section>
       </main>
 
@@ -1148,49 +1290,49 @@ export const PortfolioPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-5">
             <Link
               to="/"
-              className="inline-flex items-center gap-1 font-medium text-[#09090B] hover:text-[#2563EB] transition-colors"
+              className="group inline-flex items-center gap-1 font-medium text-[#09090B] hover:text-[#2563EB] transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
             >
               <span>Visit Elite_Classes</span>
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              <ExternalLink className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
             </Link>
             <a
               href="#top"
-              className="inline-flex items-center gap-1 hover:text-[#09090B] transition-colors"
+              className="group inline-flex items-center gap-1 hover:text-[#09090B] transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
             >
               <span>Top</span>
-              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              <ChevronUp className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5" aria-hidden="true" />
             </a>
           </div>
         </div>
       </footer>
 
-      {/* Clean Lightbox Modal for Campaign Posters */}
+      {/* Smooth Animated Lightbox Modal for Campaign Posters */}
       {lightboxImage && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label={lightboxImage.title}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8 bg-[#09090B]/88 backdrop-blur-sm"
+          className="lightbox-backdrop fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-8 bg-[#09090B]/[0.88] backdrop-blur-sm"
           onClick={() => setLightboxImage(null)}
         >
           <div
-            className="relative max-w-[440px] w-full"
+            className="lightbox-card relative max-w-[440px] w-full"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setLightboxImage(null)}
               aria-label="Close full image"
-              className="absolute -top-3.5 -right-3.5 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#09090B] shadow-lg hover:bg-[#F4F4F5] transition-colors"
+              className="absolute top-3 right-3 sm:-top-3.5 sm:-right-3.5 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#09090B] shadow-xl border border-[#E4E4E7] hover:bg-[#F4F4F5] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#93C5FD] active:scale-[0.95]"
             >
-              <X className="h-5 w-5" />
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
             <img
               src={lightboxImage.src}
               alt={lightboxImage.title}
-              className="w-full h-auto max-h-[82vh] object-contain bg-[#09090B]"
+              className="w-full h-auto max-h-[82vh] object-contain bg-[#09090B] border border-white/15 shadow-2xl"
             />
-            <p className="mt-3 text-center text-[13px] text-[#E4E4E7]">
+            <p className="mt-3 text-center text-[13px] font-medium text-[#E4E4E7]">
               {lightboxImage.title}
             </p>
           </div>

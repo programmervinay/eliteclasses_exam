@@ -6,11 +6,12 @@
   html {
     scrollbar-gutter: stable;
     scroll-behavior: smooth;
+    scroll-padding-top: 76px;
   }
   html, body {
     width: 100%;
     max-width: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
   body {
     @apply bg-[#F8F9FF] text-[#0B1C30] antialiased selection:bg-[#760009] selection:text-white dark:bg-[#031427] dark:text-[#D3E4FE];
@@ -21,7 +22,7 @@
   }
 }
 
-/* Smooth page & modal fade transitions (without transform so fixed/sticky portals stay bound to viewport) */
+/* Smooth page & modal fade transitions (opacity-only so fixed/sticky headers stay pinned to viewport) */
 @keyframes pageEnter {
   from {
     opacity: 0;
@@ -32,7 +33,126 @@
 }
 
 .animate-page-enter {
-  animation: pageEnter 200ms ease-out;
+  animation: pageEnter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Hero staggered rise-in */
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hero-stagger {
+  animation: heroRise 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--hero-delay, 0ms);
+}
+
+/* Stateful panel/tab swap */
+@keyframes panelSwap {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.panel-enter {
+  animation: panelSwap 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Mobile drawer slide-down */
+@keyframes drawerSlide {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.drawer-enter {
+  animation: drawerSlide 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Lightbox fade + gentle scale */
+@keyframes lightboxBackdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lightboxCard {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.lightbox-backdrop {
+  animation: lightboxBackdrop 220ms ease-out both;
+}
+
+.lightbox-card {
+  animation: lightboxCard 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* IntersectionObserver scroll-reveal classes (compositor-only opacity + transform) */
+.reveal-base {
+  opacity: 0;
+  transition:
+    opacity 540ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 540ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-up {
+  transform: translate3d(0, 18px, 0);
+}
+
+.reveal-scale {
+  transform: translate3d(0, 12px, 0) scale(0.985);
+}
+
+.reveal-fade {
+  transform: none;
+}
+
+.reveal-base.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Smooth CSS grid-rows accordion */
+.accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.accordion-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+.accordion-inner {
+  overflow: hidden;
 }
 
 @keyframes progressSweep {
@@ -55,13 +175,60 @@
   animation: progressSweep 1.35s linear infinite;
 }
 
+/* Native CSS scroll-driven progress scale (progressive enhancement) */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+    @keyframes scrollProgressGrow {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    .scroll-progress-native {
+      transform-origin: left center;
+      animation: scrollProgressGrow auto linear both;
+      animation-timeline: scroll(block root);
+      animation-range: 0% 100%;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-page-enter,
+  .hero-stagger,
+  .panel-enter,
+  .drawer-enter,
+  .lightbox-backdrop,
+  .lightbox-card,
   .btn-progress-shimmer {
     animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .reveal-base {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .accordion-panel {
+    transition: none;
   }
   html {
     scroll-behavior: auto;
+  }
+}
+
+@media print {
+  header,
+  .print\:hidden {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #09090b !important;
   }
 }
 
