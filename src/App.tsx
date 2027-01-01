@@ -12,6 +12,7 @@ import { InstallAppBanner } from './components/common/InstallAppBanner';
 
 // Public Pages
 import { HomePage } from './pages/HomePage';
+import { PortfolioPage } from './pages/portfolio/PortfolioPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
@@ -38,8 +39,10 @@ import { AdminAnalyticsPage } from './pages/admin/AdminAnalyticsPage';
 
 const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
-  // Hide Navbar & Footer during active exam session for distraction-free environment
+  // Hide Navbar & Footer during active exam session or standalone teacher portfolio
   const isExamSession = location.pathname.includes('/session/');
+  const isPortfolio = location.pathname === '/portfolio';
+  const hideChrome = isExamSession || isPortfolio;
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -47,15 +50,15 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
   return (
     <div className="flex flex-col min-h-screen w-full max-w-full overflow-x-hidden">
-      {!isExamSession && <Navbar />}
+      {!hideChrome && <Navbar />}
       <div
         key={location.pathname}
         className="flex-1 w-full max-w-full overflow-x-hidden animate-page-enter"
       >
         {children}
       </div>
-      {!isExamSession && <Footer />}
-      {!isExamSession && <InstallAppBanner />}
+      {!hideChrome && <Footer />}
+      {!hideChrome && <InstallAppBanner />}
       <InstallAppModal />
     </div>
   );
@@ -93,6 +96,7 @@ export const App: React.FC = () => {
               <Routes>
               {/* Public Routes */}
               <Route path="/" element={<HomePage />} />
+              <Route path="/portfolio" element={<PortfolioPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />

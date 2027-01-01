@@ -105,9 +105,9 @@ export const HomePage: React.FC = () => {
     <div className="flex flex-col bg-[#F4F2EE] text-[#141413] dark:bg-[#0D0D0C] dark:text-[#F4F2EE] transition-colors">
       {/* 1. Asymmetric Editorial Hero Section */}
       <section className="relative overflow-hidden bg-[#F4F2EE] dark:bg-[#0D0D0C]">
-        <div className="mx-auto max-w-[1440px] grid grid-cols-1 lg:grid-cols-12 items-stretch min-h-[540px] lg:min-h-[600px]">
+        <div className="mx-auto max-w-[1440px] grid grid-cols-1 lg:grid-cols-12 items-stretch min-h-[520px] lg:h-[620px] xl:h-[660px]">
           {/* Left Editorial Copy */}
-          <div className="lg:col-span-6 flex flex-col justify-center px-5 sm:px-10 lg:px-16 py-12 sm:py-16 lg:py-20 z-10">
+          <div className="lg:col-span-6 flex flex-col justify-center px-5 sm:px-10 lg:px-16 py-12 sm:py-16 lg:py-12 z-10">
             <div className="inline-flex items-center gap-2 self-start mb-6 px-3.5 py-1.5 rounded-full border border-[#D8D4CC] dark:border-[#2C2B28] bg-[#FAF9F6] dark:bg-[#171715] text-[11px] font-semibold tracking-wide text-[#57534E] dark:text-[#C8C3B8]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#760009] dark:bg-[#FF8A80]" />
               <span>Classes 4th–10th · IITian from IIT Madras</span>
@@ -146,33 +146,50 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
 
-          {/* Right Sculpted Full-Height Portrait */}
-          <div className="lg:col-span-6 relative min-h-[380px] sm:min-h-[460px] lg:min-h-full overflow-hidden">
-            {/* Soft organic curve sweeping cleanly across the left edge of the portrait on desktop */}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 120 600"
-              preserveAspectRatio="none"
-              className="hidden lg:block pointer-events-none absolute inset-y-0 left-[-1px] h-full w-24 xl:w-28 z-10 text-[#F4F2EE] dark:text-[#0D0D0C]"
-            >
-              <path
-                d="M0,0 L72,0 C14,190 128,360 18,600 L0,600 Z"
-                fill="currentColor"
+          {/* Right Sculpted Full-Height Portrait + Teacher Portfolio CTA Below Image */}
+          <div className="lg:col-span-6 flex flex-col min-h-[420px] sm:min-h-[500px] lg:min-h-0 lg:overflow-hidden">
+            <div className="relative flex-1 min-h-[360px] sm:min-h-[440px] lg:min-h-0 overflow-hidden">
+              {/* Soft organic curve sweeping cleanly across the left edge of the portrait on desktop */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 120 600"
+                preserveAspectRatio="none"
+                className="hidden lg:block pointer-events-none absolute inset-y-0 left-[-1px] h-full w-24 xl:w-28 z-10 text-[#F4F2EE] dark:text-[#0D0D0C]"
+              >
+                <path
+                  d="M0,0 L72,0 C14,190 128,360 18,600 L0,600 Z"
+                  fill="currentColor"
+                />
+              </svg>
+              <img
+                src="/images/vinay-prajapati.jpg?v=2"
+                alt={`${APP_CONFIG.creator}, Founder and Lead Educator of ${APP_CONFIG.name}`}
+                width={860}
+                height={1147}
+                decoding="async"
+                className="h-full w-full object-cover object-[50%_28%]"
               />
-            </svg>
-            <img
-              src="/images/vinay-prajapati.jpg?v=2"
-              alt={`${APP_CONFIG.creator}, Founder and Lead Educator of ${APP_CONFIG.name}`}
-              width={860}
-              height={1147}
-              decoding="async"
-              className="h-full w-full object-cover object-[50%_28%]"
-            />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#141413]/45 to-transparent lg:from-[#141413]/30" />
-            {/* Discreet Founder Tag */}
-            <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20 rounded-full bg-[#141413]/80 backdrop-blur-md border border-white/15 px-4 py-1.5 text-white text-xs font-medium flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
-              <span>{APP_CONFIG.creator} · IITian, IIT Madras</span>
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#141413]/45 to-transparent lg:from-[#141413]/30" />
+              {/* Discreet Founder Tag */}
+              <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20 rounded-full bg-[#141413]/80 backdrop-blur-md border border-white/15 px-4 py-1.5 text-white text-xs font-medium flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
+                <span>{APP_CONFIG.creator} · IITian, IIT Madras</span>
+              </div>
+            </div>
+
+            {/* Button cleanly below the portrait to open Vinay Prajapati's Portfolio */}
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-8 lg:pl-12 lg:pr-10 py-3.5 bg-[#FAF9F6] dark:bg-[#141412] border-t border-[#DFDCD5] dark:border-[#242421]">
+              <span className="text-xs font-medium text-[#5C5852] dark:text-[#B4AFA6]">
+                Meet the founder &amp; lead educator
+              </span>
+              <Link
+                to="/portfolio"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#141413] hover:bg-[#2B2A28] dark:bg-[#F4F2EE] dark:hover:bg-white text-[#FAF9F6] dark:text-[#141413] px-5 py-2.5 text-xs sm:text-[13px] font-semibold transition-colors shadow-sm whitespace-nowrap"
+              >
+                <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>About the Teacher · View Portfolio</span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </Link>
             </div>
           </div>
         </div>
@@ -468,15 +485,24 @@ export const HomePage: React.FC = () => {
               </li>
             </ul>
 
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-8 inline-flex items-center justify-center gap-2 rounded-full bg-[#141413] hover:bg-[#2B2A28] dark:bg-[#F4F2EE] dark:hover:bg-white text-[#FAF9F6] dark:text-[#141413] px-7 py-3 text-sm font-semibold transition-colors shadow-sm"
-            >
-              <MessageSquare className="h-4 w-4" />
-              <span>Chat with {APP_CONFIG.creator.split(' ')[0]} Sir</span>
-            </a>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link
+                to="/portfolio"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#141413] hover:bg-[#2B2A28] dark:bg-[#F4F2EE] dark:hover:bg-white text-[#FAF9F6] dark:text-[#141413] px-7 py-3 text-sm font-semibold transition-colors shadow-sm"
+              >
+                <span>View Teacher Portfolio</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#C9C4BA] dark:border-[#34332F] bg-transparent hover:bg-[#EAE7E0] dark:hover:bg-[#1B1B18] text-[#141413] dark:text-[#F4F2EE] px-6 py-3 text-sm font-semibold transition-colors"
+              >
+                <MessageSquare className="h-4 w-4" />
+                <span>Chat with {APP_CONFIG.creator.split(' ')[0]} Sir</span>
+              </a>
+            </div>
           </div>
         </div>
       </section>
